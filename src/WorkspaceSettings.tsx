@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { ArrowRight, Building2, Check, Cpu, ImagePlus, KeyRound, Rocket, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { api, request, type Workspace } from "./api";
+
+export function Avatar({ workspace, className = "avatar" }: { workspace: Workspace | null; className?: string }) {
+  return <span className={`${className} avatar-${workspace?.avatar_color || "forest"}`}>
+    {workspace?.avatar ? <img src={workspace.avatar} alt="Your avatar" /> : workspace?.display_name ? workspace.display_name.split(/\s+/).map(word => word[0]).join("").slice(0, 2).toUpperCase() : <UserRound size={17} />}
+  </span>;
+}
+
+export default function WorkspaceSettings({ workspace, onSaved, onboarding = false }: { workspace: Workspace; onSaved: (workspace: Workspace) => void; onboarding?: boolean }) {
+  const [draft, setDraft] = useState<Workspace>(onboarding ? { ...workspace, ai_provider: "compatible", ai_base_url: "http://localhost:11434/v1" } : workspace);
+  const [localModels, setLocalModels] = useState<string[]>([]);
+  const [ollamaMessage, setOllamaMessage] = useState("");
+  const [aiKey, setAiKey] = useState("");
+  const [connectorToken, setConnectorToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    request<{ available: boolean; models: string[]; message?: string }>("/api/workspace/local-models").then(result => {
+      setLocalModels(result.models); setOllamaMessage(result.message || (result.models.length ? "Installed local models detected. No API key needed." : "Ollama is running. Pull a model to get started."));
+      if (onboarding && result.models.length) setDraft(current => ({ ...current, ai_model: current.ai_model || result.models[0] }));
+    }).catch(() => setOllamaMessage("Start Ollama on this machine to use a local model."));
+  }, [onboarding]);
+  function update<K extends keyof Workspace>(key: K, value: Workspace[K]) { setDraft(current => ({ ...current, [key]: value })); setMessage(""); }
+  async function upload(file?: File) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { setError("Choose a PNG, JPEG or WebP image under 5 MB."); return; }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas"); canvas.width = 200; canvas.height = 200;
+      const context = canvas.getContext("2d"); if (!context) throw new Error("Image processing unavailable.");
+      const side = Math.min(bitmap.width, bitmap.height);
+      context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 200, 200);
+      bitmap.close(); update("avatar", canvas.toDataURL("image/jpeg", .85)); setError("");
+    } catch { setError("Could not read this image. Try a different file."); }
+  }
+  async function save(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try {
+      if (aiKey || connectorToken) await request("/api/workspace/credentials", { method: "PUT", body: JSON.stringify({ ...(aiKey ? { ai_key: aiKey } : {}), ...(connectorToken ? { connector_token: connectorToken } : {}) }) });
+      const saved = await api.saveWorkspace({ ...draft, onboarded: true });
+      setDraft(saved); setAiKey(""); setConnectorToken(""); onSaved(saved); setMessage("Your personal workspace is ready. Preferences and avatar saved.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save settings."); }
+    finally { setBusy(false); }
+  }
+  async function testConnection() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (aiKey) await request("/api/workspace/credentials", { method: "PUT", body: JSON.stringify({ ai_key: aiKey }) });
+      const saved = await api.saveWorkspace({ ...draft, onboarded: workspace.onboarded, automatic_enabled: false });
+      onSaved(saved); setDraft(saved); setAiKey("");
+      await request("/api/workspace/ai-test", { method: "POST" }); setMessage("Your own model connection is working. No resume or application was sent during this test.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Connection test failed."); }
+    finally { setBusy(false); }
+  }
+  return <section className={onboarding ? "onboarding-shell" : "page-container settings-page"}>
+    {onboarding && <div className="onboarding-brand"><span className="brand-mark"><ArrowRight size={20} /></span>campuscompass <span>PERSONAL EDITION</span></div>}
+    <div className="page-heading"><div><div className="eyebrow"><ShieldCheck size={14} /> YOUR WORKSPACE. YOUR MODEL. YOUR NEXT STEP.</div><h1>{onboarding ? <>Make it <span className="serif-accent">yours.</span></> : <>Your workspace, <span className="serif-accent">your rules.</span></>}</h1><p className="page-subtitle">A private local career tool. Every person runs their own copy and connects their own AI.</p></div></div>
+    {error && <div className="flash-message error-message" role="alert">{error}</div>}{message && <div className="flash-message success-message" role="status">{message}</div>}
+    <form onSubmit={save} className="settings-form">
+      <section className="settings-card"><div className="settings-section-title"><UserRound size={20} /><div><h2>Your personal profile</h2><p>This is local setup, with no hosted account or shared login.</p></div></div><div className="identity-editor"><Avatar workspace={draft} className="profile-avatar" /><div><label className="upload-avatar"><ImagePlus size={15} /> Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => upload(event.target.files?.[0])} /></label>{draft.avatar && <button className="text-button" type="button" onClick={() => update("avatar", "")}>Use initials instead</button>}<small>Saved only in your local database.</small></div></div><div className="form-grid"><label className="form-field"><span>What should we call you?</span><input required maxLength={100} value={draft.display_name} onChange={event => update("display_name", event.target.value)} placeholder="Your name" /></label><label className="form-field"><span>Avatar colour</span><select value={draft.avatar_color} onChange={event => update("avatar_color", event.target.value as Workspace["avatar_color"])}>{["forest", "indigo", "amber", "rose"].map(color => <option key={color}>{color}</option>)}</select></label></div></section>
+      <section className="settings-card"><div className="settings-section-title"><Rocket size={20} /><div><h2>Where do you want to begin?</h2><p>Your preference ranks matching jobs and application batches. Unclassified employers remain visible.</p></div></div><div className="preference-cards">{([{ value: "startups", title: "Startups", text: "Small teams, broad ownership, room to build.", icon: Rocket }, { value: "established", title: "Established companies", text: "Structured teams, graduate programmes, scale.", icon: Building2 }, { value: "both", title: "Open to both", text: "Start with the opportunity that fits you.", icon: Sparkles }] as const).map(choice => <button className={`preference-card ${draft.company_priority === choice.value ? "selected" : ""}`} key={choice.value} type="button" onClick={() => update("company_priority", choice.value)} aria-pressed={draft.company_priority === choice.value}><choice.icon size={23} /><strong>{choice.title}</strong><span>{choice.text}</span>{draft.company_priority === choice.value && <Check size={15} />}</button>)}</div><p className="settings-footnote">Big Four employers are classified as established. Other employers stay unknown unless the source provides a classification or you label them in Discover.</p></section>
+      <section className="settings-card"><div className="settings-section-title"><Cpu size={20} /><div><h2>Bring your own intelligence</h2><p>No developer API key is bundled, shared or billed. You choose the model or agent.</p></div></div><div className="form-grid"><label className="form-field full-width"><span>Tailoring connection</span><select value={draft.ai_provider} onChange={event => { update("ai_provider", event.target.value as Workspace["ai_provider"]); if (event.target.value === "external_agent") update("automatic_enabled", false); }}><option value="rules">Local keyword selection · no AI required</option><option value="compatible">My model · Ollama / OpenAI-compatible endpoint</option><option value="external_agent">My personal agent · REST tools</option></select></label>{draft.ai_provider === "compatible" && <><label className="form-field"><span>Your API base URL</span><input required value={draft.ai_base_url} onChange={event => update("ai_base_url", event.target.value)} placeholder="http://localhost:11434/v1" /></label><label className="form-field"><span>Your model name</span><input list="local-model-list" value={draft.ai_model} onChange={event => update("ai_model", event.target.value)} placeholder="A model installed locally or offered by your provider" /></label><label className="form-field full-width"><span>Your personal API key <small>{draft.ai_key_present ? "A key is available on this machine" : "Optional for local Ollama"}</small></span><input type="password" autoComplete="off" value={aiKey} onChange={event => setAiKey(event.target.value)} placeholder="Session only; never saved in the database" /></label><button className="profile-shortcut" type="button" disabled={busy} onClick={testConnection}><KeyRound size={15} /> Test my model connection</button></>}{draft.ai_provider === "external_agent" && <div className="agent-instructions full-width"><strong>Any agent that can call HTTP tools can drive this workspace.</strong><p>Get pending jobs from <code>/api/agent/tasks</code>, return existing-fact selection indices, then prepare or submit through <code>/api/autopilot/run</code>. Your agent uses its own model credentials.</p><a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">Open local API reference ↗</a><small>See docs/AGENT_API.md and examples/personal_agent.py in the repository.</small></div>}</div><datalist id="local-model-list">{localModels.map(model => <option key={model} value={model} />)}</datalist>{draft.ai_provider === "compatible" && <p className="settings-footnote">{ollamaMessage} Install from ollama.com, start Ollama, and choose a downloaded model. You can save and browse now; model-based tailoring needs a configured, running model.</p>}<p className="settings-footnote">Tailoring keeps contact and education details and selects existing skills, projects and experience. For a remote model, resume work content and the job description go to the provider you configure. API costs belong to your own provider account. Session keys disappear when the backend restarts; use your private .env for persistence.</p></section>
+      <section className="settings-card"><div className="settings-section-title"><ShieldCheck size={20} /><div><h2>Application automation</h2><p>Prepare a filtered resume automatically, or submit through your own company connector.</p></div></div><div className="form-grid"><label className="form-field full-width toggle-field"><input type="checkbox" checked={draft.automatic_enabled} disabled={draft.ai_provider === "external_agent"} onChange={event => update("automatic_enabled", event.target.checked)} /><span>Process new matching jobs in the background <small>Hourly, while the backend runs. Uses the saved master resume and my settings.</small></span></label><label className="form-field"><span>Automatic action</span><select value={draft.automatic_mode} onChange={event => update("automatic_mode", event.target.value as Workspace["automatic_mode"])}><option value="prepare">Prepare tailored resumes · no submission</option><option value="live">Submit using my connector</option></select></label><label className="form-field"><span>Maximum jobs per batch</span><input type="number" min={1} max={20} value={draft.batch_limit} onChange={event => update("batch_limit", Number(event.target.value))} /></label><label className="form-field"><span>My submission connector URL</span><input value={draft.connector_url} onChange={event => update("connector_url", event.target.value)} placeholder="https://my-connector.example/apply" /></label><label className="form-field"><span>My connector token <small>Session only</small></span><input type="password" autoComplete="off" value={connectorToken} onChange={event => setConnectorToken(event.target.value)} placeholder="Leave blank to retain the configured token" /></label></div><p className="settings-footnote">A connector must actually support the target company's system and return a submission reference. Rejection and interview updates come from you, your agent, or an optional ATS status connector. The app does not infer employer decisions.</p></section>
+      <div className="settings-save"><span><ShieldCheck size={15} /> Personal local workspace · credentials stay on your machine</span><button className="primary-button" disabled={busy}>{busy ? "Saving..." : onboarding ? <>Create my workspace <ArrowRight size={16} /></> : <><Check size={16} /> Save preferences</>}</button></div>
+    </form>
+  </section>;
+}
