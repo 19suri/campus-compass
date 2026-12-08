@@ -75,7 +75,7 @@ export interface OpeningNotification {
 export interface NotificationInbox { unread_count: number; total_count: number; items: OpeningNotification[] }
 
 export interface Workspace {
-  display_name: string; onboarded: boolean; avatar: string; avatar_color: "forest" | "indigo" | "amber" | "rose";
+  display_name: string; onboarded: boolean; guide_status: "new" | "skipped" | "completed"; avatar: string; avatar_color: "forest" | "indigo" | "amber" | "rose";
   company_priority: "startups" | "established" | "both"; company_overrides: Record<string, "startup" | "established" | "unknown">;
   ai_provider: "rules" | "compatible" | "external_agent"; ai_base_url: string; ai_model: string;
   automatic_enabled: boolean; automatic_mode: "prepare" | "live"; batch_limit: number; connector_url: string;
@@ -118,6 +118,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getWorkspace: () => request<Workspace>("/api/workspace"),
+  saveGuideProgress: (status: "skipped" | "completed") => request<Workspace>("/api/workspace/guide", { method: "PATCH", body: JSON.stringify({ status }) }),
   saveWorkspace: (data: Workspace) => request<Workspace>("/api/workspace", { method: "PUT", body: JSON.stringify(data) }),
   getDashboard: () => request<ApplicationItem[]>("/api/application-dashboard"),
   getNotifications: (limit = 50) => request<NotificationInbox>(`/api/notifications?limit=${limit}`),

@@ -788,7 +788,7 @@ for confirming that provider formats are still compatible.
 npm run build checks TypeScript and generates the frontend bundle. It does
 not replace browser interaction, visual inspection or accessibility testing.
 No frontend browser-test suite is currently installed.
-The last implementation verification recorded 52 passing backend tests and a
+The last implementation verification recorded 57 passing backend tests and a
 successful build. Treat that as a snapshot, not a guarantee of future sources.
 
 12.5 Python standard-library tools
@@ -1012,3 +1012,61 @@ A: Local backend tests and the frontend build passed; route checks succeeded.
 Model and connector behaviours are tested with mocks. A real Ollama model was
 not reachable during the latest local integration check, and no real company
 application was sent as part of verification.
+
+17. MODEL SWITCHING AND OPTIONAL USER GUIDANCE
+==============================================
+
+Model switching
+
+Users can change the saved provider, base URL and model in My workspace & AI.
+A refreshed Ollama inventory comes from the existing local /api/tags adapter;
+reading that list does not download or select a model. A dropdown supports
+installed names, while the text input supports another compatible provider's
+model ID. Remote providers use the user's own matching credentials.
+
+The connection test saves the current connection and pauses built-in automatic
+processing. After testing, the user reviews the action, re-enables processing
+if desired and saves preferences. Switching models affects future tailoring.
+Existing snapshots stay unchanged; an unsent draft can be regenerated.
+
+Optional guide implementation
+
+UserGuide.tsx provides a six-step React tour. It uses a native HTML dialog for
+modal presentation, focus containment and Escape handling. useRef accesses the
+dialog and focuses the current heading; useState tracks the current step.
+Users can go back/next, jump between steps, skip, finish or open a related
+screen. It makes no model requests and performs no applications.
+
+A guide_status field in the existing preferences JSON stores new, skipped or
+completed. No existing database columns need altering. A narrow PATCH endpoint
+changes guide progress without replacing other workspace settings. Ordinary
+settings saves retain existing guide progress, preventing a stale form from
+accidentally resetting a user's skip choice.
+
+The guide appears after basic personal setup. Skip is always available and
+Quick guide in the sidebar can replay it. The optional tour is separate from
+local workspace setup; it is not authentication. README.md, the inline model
+help and docs/USER_GUIDE.md provide a written reference.
+
+Tests check skip/completion persistence, preservation of preferences, stale
+settings saves, refreshed model inventories and model changes that leave old
+application snapshots and the master resume intact. Browser visual inspection
+is a separate validation step; a production build alone does not verify it.
+
+Interview questions
+
+Q: Why store guide progress on the backend?
+A: The skip/completion choice belongs to the local workspace and should survive
+page/server restarts. It is a preference rather than a temporary modal state.
+
+Q: Why give guide progress its own PATCH operation?
+A: Closing a tour should not overwrite a model, avatar or automation setting.
+It also avoids a stale settings draft accidentally resetting guide progress.
+
+Q: Does changing a model rewrite previous applications?
+A: No. New preparations use the saved connection, while existing application
+snapshots remain historical records. Unsent drafts can be regenerated explicitly.
+
+Q: Does skipping the guide skip validation or apply to jobs?
+A: No. It only changes guide visibility/progress. Profile validation and all
+application conditions still apply, and no model or company request is sent.

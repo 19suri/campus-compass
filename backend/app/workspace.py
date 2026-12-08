@@ -31,6 +31,7 @@ def validate_endpoint(value: str) -> str:
 class Preferences(BaseModel):
     display_name: str = Field(default="", max_length=100)
     onboarded: bool = False
+    guide_status: Literal["new", "skipped", "completed"] = "new"
     avatar: str = Field(default="", max_length=180000)
     avatar_color: Literal["forest", "indigo", "amber", "rose"] = "forest"
     company_priority: Literal["startups", "established", "both"] = "both"
@@ -120,7 +121,22 @@ def save_workspace(data: Preferences, db: Session = Depends(get_db)):
     if row is None:
         row = WorkspacePreferences(id=1)
         db.add(row)
-    row.data = data.model_dump()
+    row.data = {**data.model_dump(), "guide_status": (row.data or {}).get("guide_status", "new")}
+    db.commit()
+    return read_workspace(db)
+
+
+class GuideProgress(BaseModel):
+    status: Literal["skipped", "completed"]
+
+
+@router.patch("/guide")
+def save_guide_progress(data: GuideProgress, db: Session = Depends(get_db)):
+    row = db.get(WorkspacePreferences, 1)
+    if row is None:
+        row = WorkspacePreferences(id=1, data=preferences(db).model_dump())
+        db.add(row)
+    row.data = {**row.data, "guide_status": data.status}
     db.commit()
     return read_workspace(db)
 

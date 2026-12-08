@@ -1,6 +1,7 @@
 import ApplicationsDashboard from "./ApplicationsDashboard";
 import WorkspaceSettings, { Avatar } from "./WorkspaceSettings";
 import Notifications from "./Notifications";
+import UserGuide, { type GuideTarget } from "./UserGuide";
 import ResumeWorkspace from "./ResumeWorkspace";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bookmark,
+  BookOpen,
   BriefcaseBusiness,
   Check,
   ChevronDown,
@@ -132,6 +134,7 @@ function formatDate(date: string | null): string {
 export default function App() {
   const [page, setPage] = useState<Page>("resume");
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [tailoringBusy, setTailoringBusy] = useState(false);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
@@ -152,6 +155,24 @@ export default function App() {
   const [error, setError] = useState("");
   const [feedStatus, setFeedStatus] = useState<FeedStatus | null>(null);
   const [refreshingFeeds, setRefreshingFeeds] = useState(false);
+
+  useEffect(() => {
+    if (workspace?.onboarded && workspace.guide_status === "new") setGuideOpen(true);
+  }, [workspace?.onboarded, workspace?.guide_status]);
+
+  async function dismissGuide(status: "skipped" | "completed") {
+    setGuideOpen(false);
+    if (!workspace) return;
+    const nextStatus = workspace.guide_status === "completed" && status === "skipped" ? "completed" : status;
+    setWorkspace(current => current ? { ...current, guide_status: nextStatus } : current);
+    try {
+      const saved = await api.saveGuideProgress(nextStatus);
+      // Merge guide state only, so a concurrent preferences save stays intact.
+      setWorkspace(current => current ? { ...current, guide_status: saved.guide_status } : current);
+    } catch { setError("The guide is closed, but its progress could not be saved. You can reopen it from Quick guide."); }
+  }
+
+  function navigateFromGuide(target: GuideTarget) { setPage(target); }
 
   useEffect(() => {
     if (!loading) api.getFeedStatus().then(setFeedStatus).catch(() => {});
@@ -333,6 +354,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {guideOpen && <UserGuide onDismiss={dismissGuide} onNavigate={navigateFromGuide} />}
       <aside className="sidebar">
         <a className="brand" href="#" onClick={() => setPage("discover")}>
           <span className="brand-mark"><ArrowUpRight size={20} strokeWidth={2.5} /></span>
@@ -355,6 +377,7 @@ export default function App() {
             <GraduationCap size={17} /> <span>Student profile</span>
           </button>
           <button className={page === "settings" ? "nav-link active" : "nav-link"} onClick={() => setPage("settings")}><UserRound size={17} /><span>My workspace & AI</span></button>
+          <button className="nav-link" onClick={() => setGuideOpen(true)}><BookOpen size={17} /><span>Quick guide</span></button>
         </nav>
 
         <div className="sidebar-bottom">

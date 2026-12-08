@@ -23,6 +23,7 @@ Source repository: [19suri/campus-compass](https://github.com/19suri/campus-comp
 - Dashboard for drafts, under review, interviews, offers, rejections and withdrawals.
 - Persistent opening notifications and optional open-browser desktop alerts.
 - REST/OpenAPI tools for agents using their own model credentials.
+- Optional step-by-step guide with Skip, Finish and a sidebar shortcut to reopen it.
 
 **Personal deployment:** first-run setup personalises one local workspace. It is not hosted authentication. Keep the API on loopback. Other people clone their own copy rather than share your database or keys.
 
@@ -81,6 +82,27 @@ The app detects local models when Ollama is reachable. It does not install Ollam
 Save and browse before configuring a model if needed. Model-based preparation waits until your selected model is configured and running. The connection test sends a small JSON-confirmation prompt, not a resume or application. Local keyword selection remains an explicit no-AI option.
 
 A compatible remote endpoint can use your own model and key. Native provider protocols need a compatible bridge or the external-agent workflow. UI-entered keys stay in server memory until restart; PERSONAL_AI_KEY in your own ignored .env enables persistence. No developer fallback key or repository-owner account is used.
+
+### Change your model later
+
+1. Open **My workspace & AI** from the sidebar.
+2. Under **Bring your own intelligence**, choose the connection you want to use.
+3. For another Ollama model, download it yourself first, click **Refresh installed models**, and choose it from **Installed Ollama models** or enter its exact model name. The list refresh does not download or change a model by itself.
+4. For another compatible provider, update the base URL, model ID and that provider's personal API key. Do not reuse a different provider's key. A remote provider may charge your own account; local Ollama needs no key.
+5. Click **Test my model connection**. Testing saves the connection and pauses built-in automatic processing, even if the test fails. It sends only a small connection-check prompt.
+6. When the connection is ready, review the automatic action, re-enable background processing if wanted, and click **Save preferences**.
+
+The saved choice is used for future tailoring and new application batches. Existing master resumes, prepared snapshots and submitted applications are unchanged. Use **My applications → Regenerate** on an unsent draft to rebuild it with your new model and current master resume. Submitted/uncertain attempts cannot be regenerated as if they were new drafts.
+
+You can explicitly choose **Local keyword selection** to work without a model, or **My personal agent** to let your agent use its own model and schedule. A change from compatible mode to external-agent mode disables the built-in automatic processor. Instructions are also available inside the expandable **How to change my model or agent** panel in settings.
+
+## Optional user guide
+
+After personal setup, the app offers a six-step guide covering your workspace, master resume, model changes, discovery, tailored applications and outcome tracking. Use **Next**, **Back**, or the step indicators to explore it. **Skip guide** and the Escape key close it at any step; **Finish guide** marks it completed.
+
+Skipping or completing the guide is remembered in the local workspace database. Saving model settings later does not reset that choice. Skipping the tour does not remove your data, change your model, enable automation or bypass initial personal setup.
+
+Open **Quick guide** in the sidebar whenever you want to replay it. Each guide step can take you directly to its related screen. A written version is available in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## First application workflow
 
@@ -246,6 +268,7 @@ Startup creates missing tables, but does not alter existing columns. The origina
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET / PUT | /api/workspace | Read/save personal setup and preferences; secrets are not returned |
+| PATCH | /api/workspace/guide | Remember that the optional guide was skipped or completed |
 | PUT | /api/workspace/credentials | Set session-only personal keys/tokens |
 | GET / POST | /api/workspace/local-models; /api/workspace/ai-test | Detect Ollama models; test your configured model |
 | GET / PUT | /api/resume | Read/save the master resume |
@@ -285,6 +308,7 @@ src/
   WorkspaceSettings.tsx      Setup, avatar, own model and automation
   ApplicationsDashboard.tsx  Outcomes and tailored exports
   Notifications.tsx          Inbox and browser alerts
+  UserGuide.tsx              Optional, replayable six-step guide
   api.ts                     Typed HTTP calls
 backend/app/
   main.py                    Startup and routes
@@ -312,7 +336,7 @@ npm run build
 
 Tests use in-memory SQLite and mocked sources/models/connectors. No paid model or real submission is required. GitHub Actions runs tests and the frontend build. Compilation does not replace browser/visual testing or guarantee provider availability.
 
-The latest local verification passed **52 backend tests**, built the frontend and checked the main HTTP endpoints. A real Ollama model and company submission were not exercised in that check; their adapters are covered by mocked tests. API sources were separately checked during implementation, and their availability can change.
+The latest local verification passed **57 backend tests** and built the frontend. Tests include guide persistence, stale settings saves, changing a model without rewriting existing snapshots, and refreshing installed models. Main HTTP endpoints were separately checked. A real Ollama model and company submission were not exercised in that check; their adapters are covered by mocked tests. Source availability can change.
 
 ## Troubleshooting
 
