@@ -157,8 +157,8 @@ export default function App() {
   const [refreshingFeeds, setRefreshingFeeds] = useState(false);
 
   useEffect(() => {
-    if (workspace?.onboarded && workspace.guide_status === "new") setGuideOpen(true);
-  }, [workspace?.onboarded, workspace?.guide_status]);
+    if (workspace && workspace.guide_status === "new") setGuideOpen(true);
+  }, [workspace?.guide_status]);
 
   async function dismissGuide(status: "skipped" | "completed") {
     setGuideOpen(false);
@@ -175,8 +175,8 @@ export default function App() {
   function navigateFromGuide(target: GuideTarget) { setPage(target); }
 
   useEffect(() => {
-    if (!loading) api.getFeedStatus().then(setFeedStatus).catch(() => {});
-  }, [loading]);
+    if (!loading && workspace?.ai_ready) api.getFeedStatus().then(setFeedStatus).catch(() => {});
+  }, [loading, workspace?.ai_ready]);
 
   async function refreshLiveJobs() {
     setRefreshingFeeds(true);
@@ -209,15 +209,16 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getProfile(), api.getJobs({ q: "", location: "", workMode: "", type: "" }), api.getApplications(), api.getWorkspace()])
-      .then(([nextProfile, nextJobs, nextApplications, nextWorkspace]) => {
-        if (!active) return;
-        setWorkspace(nextWorkspace);
-        setProfile(nextProfile);
-        setDraft(toDraft(nextProfile));
-        setJobs(nextJobs);
-        setApplications(nextApplications);
-        setSelectedJobId(nextJobs[0]?.id ?? null);
+    api.getWorkspace()
+      .then(async nextWorkspace => {
+        // Recheck an existing configured connection at browser startup; this sends only a tiny test prompt.
+        if (nextWorkspace.ai_provider === "compatible" && nextWorkspace.ai_model) {
+          try {
+            await request("/api/workspace/ai-test", { method: "POST" });
+            nextWorkspace = await api.getWorkspace();
+          } catch { nextWorkspace = { ...nextWorkspace, ai_ready: false }; }
+        }
+        if (active) setWorkspace(nextWorkspace);
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Could not load the app.");
@@ -231,7 +232,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (page !== "discover" || loading) return;
+    if (!workspace?.onboarded || !workspace.ai_ready) return;
+    let active = true;
+    Promise.all([api.getProfile(), api.getJobs({ q: "", location: "", workMode: "", type: "" }), api.getApplications()])
+      .then(([nextProfile, nextJobs, nextApplications]) => {
+        if (!active) return;
+        setProfile(nextProfile); setDraft(toDraft(nextProfile)); setJobs(nextJobs);
+        setApplications(nextApplications); setSelectedJobId(nextJobs[0]?.id ?? null);
+      }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Could not load the workspace."); });
+    return () => { active = false; };
+  }, [workspace?.onboarded, workspace?.ai_ready]);
+
+  useEffect(() => {
+    const requireSetup = () => setWorkspace(current => current ? { ...current, ai_ready: false } : current);
+    window.addEventListener("ai-setup-required", requireSetup);
+    const timer = window.setInterval(() => {
+      api.getWorkspace().then(saved => setWorkspace(current => current ? { ...current, ai_ready: saved.ai_ready } : current)).catch(() => {});
+    }, 60000);
+    return () => { window.removeEventListener("ai-setup-required", requireSetup); window.clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    if (page !== "discover" || loading || !workspace?.ai_ready || !workspace.onboarded) return;
     let active = true;
     async function updateDiscovery() {
       try {
@@ -350,7 +372,12 @@ export default function App() {
     );
   }
 
-  if (workspace && !workspace.onboarded) return <WorkspaceSettings workspace={workspace} onSaved={setWorkspace} onboarding />;
+  if (!workspace) return <div className="loading-screen"><h1>Start the local backend</h1><p role="alert">{error || "The workspace could not be loaded."}</p><p>Keep the backend running on 127.0.0.1:8000. See LOCAL_SETUP.txt for commands.</p><button className="primary-button" onClick={() => window.location.reload()}>Retry connection</button></div>;
+
+  if (workspace && (!workspace.onboarded || !workspace.ai_ready)) return <>
+    {guideOpen && <UserGuide onDismiss={dismissGuide} onNavigate={() => {}} />}
+    <WorkspaceSettings workspace={workspace} onSaved={setWorkspace} onboarding />
+  </>;
 
   return (
     <div className="app-shell">

@@ -50,7 +50,10 @@ async def lifespan(_: FastAPI):
             worker.join(timeout=1)
 
 
+from app.workspace import require_ai_ready
+
 app = FastAPI(
+    dependencies=[Depends(require_ai_ready)],
     title="Campus Compass API",
     description="Single-user local development API for the student job assistant.",
     version="0.1.0",

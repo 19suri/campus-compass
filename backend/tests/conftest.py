@@ -16,6 +16,7 @@ from app.seed_data import seed_jobs
 
 @pytest.fixture()
 def client(monkeypatch):
+    from app.workspace import require_ai_ready
     from app.settings import settings
     monkeypatch.setattr(settings, "live_jobs_enabled", False)
     monkeypatch.setattr(settings, "career_sources_enabled", False)
@@ -33,6 +34,9 @@ def client(monkeypatch):
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
+    # Existing workflow tests isolate business rules from the separately tested setup gate.
+    app.dependency_overrides[require_ai_ready] = lambda: None
+    monkeypatch.setattr("app.workspace.ai_verification", {})
     with TestSession() as session:
         seed_jobs(session)
 

@@ -79,7 +79,7 @@ export interface Workspace {
   company_priority: "startups" | "established" | "both"; company_overrides: Record<string, "startup" | "established" | "unknown">;
   ai_provider: "rules" | "compatible" | "external_agent"; ai_base_url: string; ai_model: string;
   automatic_enabled: boolean; automatic_mode: "prepare" | "live"; batch_limit: number; connector_url: string;
-  ai_key_present: boolean; connector_configured: boolean; status_sync_configured: boolean;
+  ai_ready: boolean; ai_key_present: boolean; connector_configured: boolean; status_sync_configured: boolean;
 }
 
 export interface ApplicationItem {
@@ -99,6 +99,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     },
   });
 
+  if (response.status === 428) window.dispatchEvent(new Event("ai-setup-required"));
   if (!response.ok) {
     const detail = await response.json().catch(() => null);
     const message =

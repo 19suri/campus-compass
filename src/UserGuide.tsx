@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, X } from "lucide-react";
 
 const steps = [
+  { title: "Run Campus Compass on your device", label: "Local setup", target: "settings", action: "Configure my AI connection",
+    intro: "Keep the backend and frontend terminals running while you use your private local workspace. This guide is optional; a verified AI connection is required.",
+    points: ["Open http://127.0.0.1:5173 after starting the backend on 127.0.0.1:8000 and the frontend with npm run dev -- --host 127.0.0.1. See LOCAL_SETUP.txt in the project for installation commands.", "Start Ollama or LM Studio, download a text model, then detect and select it. Or choose OpenAI or Claude and enter your own API key and available model ID. Cloud models need internet and separately billed API access.", "Click Test my model connection. Only a successful JSON response unlocks the workspace. Recheck after changing models or keys or restarting the backend. Skip guide closes these instructions without bypassing setup."] },
   { title: "Make this workspace yours", label: "Your workspace", target: "settings", action: "Open workspace settings",
     intro: "This is your personal local copy. Choose the opportunities and tools that fit your next step.",
     points: ["Choose startups, established companies, or both. This sets priority without hiding unknown employers.", "Upload a profile photo or choose an initials colour in My workspace & AI.", "Your resume and history stay in this installation. A remote model only receives content when you choose and use it."] },
@@ -9,7 +12,7 @@ const steps = [
     intro: "Save everything you might want to highlight once. Job-specific resumes use a selection of those facts.",
     points: ["Add skills, projects, coursework, internships, education and achievements. Full-time experience is optional.", "Choose third year, final semester or graduated fresher so student screening follows your stage.", "Save preferred roles, locations and your minimum match score. Save changes before switching sections."] },
   { title: "Choose a model. Change it whenever you need.", label: "Your model", target: "settings", action: "Open model settings",
-    intro: "Use your own local Ollama model, compatible endpoint, external agent, or explicitly choose local keyword selection.",
+    intro: "Use your own local Ollama or LM Studio model, or a cloud API. Verify a working connection before using the workspace. Choosing keyword-only or external-agent mode returns you to required AI setup.",
     points: ["For Ollama, download your preferred model yourself, then refresh the installed-model list and use its exact name.", "To switch, open My workspace & AI, change Your model name (and base URL/key for a different provider), test it, then save.", "Testing pauses built-in automatic processing. Re-enable it and save only after you are ready. Existing application snapshots keep the version already prepared; regenerate an unsent draft to use the new model."] },
   { title: "Discover openings that fit your stage", label: "Discover jobs", target: "discover", action: "Open Discover jobs",
     intro: "Search monitored sources and use opportunity, employer, location and workplace filters.",

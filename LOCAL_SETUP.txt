@@ -1,0 +1,49 @@
+CAMPUS COMPASS - RUN ON YOUR OWN DEVICE
+
+Requirements: Python 3.10+, Node.js 20.19+ or 22.12+, Git.
+Keep the personal API on 127.0.0.1. Each person uses their own copy.
+
+1. Clone and enter the project:
+   git clone https://github.com/19suri/campus-compass.git
+   cd campus-compass
+
+2. Windows PowerShell - backend:
+   Copy-Item .env.example .env
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+   Only copy .env on first installation; keep existing private settings.
+
+   macOS/Linux equivalents:
+   cp .env.example .env
+   python3 -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
+   .venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+
+3. In another terminal in the same project:
+   npm install
+   npm run dev -- --host 127.0.0.1
+   Open http://127.0.0.1:5173. Keep both terminals running.
+
+4. Follow or skip the initial guide. Skipping does not skip AI verification.
+   Local option: install Ollama (https://ollama.com/download), start it,
+   download a text model (e.g. ollama pull qwen2.5:3b), then detect and select it.
+   LM Studio: load a text model and start its server on port 1234.
+   Cloud option: choose OpenAI or Claude, enter your own API key and an
+   available model ID. Cloud calls need internet and may incur API charges.
+   Chat subscriptions do not supply API access.
+
+5. Click Test my model connection. A real JSON response is required.
+   Then enter your name and click Create my workspace.
+   A failed test keeps setup open with an error to help you fix the connection.
+   Changing model, endpoint or key requires another test. Verification expires
+   after one hour and resets when the backend restarts. Opening the browser
+   rechecks a configured model using a tiny prompt, without resume data.
+   Keys entered in the UI disappear after a backend restart.
+
+6. Save your master resume and job preferences. Discover jobs, prepare a
+   tailored resume, inspect it, then apply through your own authorised tools.
+   Preparation does not submit an application. Quick guide reopens the tour.
+
+Stop both terminals with Ctrl+C. Your local database stays on your device.
+Never publish your .env, database, resume exports or personal API keys.

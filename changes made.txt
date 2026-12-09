@@ -1,0 +1,27 @@
+CHANGES MADE
+
+2026-12-09 - Local and cloud AI setup (published in 4717ea0)
+- Added automatic Ollama and LM Studio server/model detection.
+- Added local model recommendations and manual download instructions.
+- Added OpenAI and native Claude API setup with user-owned session keys.
+- Kept README, interview preparation, docs and repository guidance local
+  through .gitignore and removal from Git tracking (history retained).
+- Validation: 60 backend tests passed and npm run build passed.
+
+2026-12-09 - Initial guide and required AI verification
+- Added local-device instructions as the first step of the skippable guide.
+- Added LOCAL_SETUP.txt so fresh clones have installation/run instructions.
+- Require a successful model JSON response before opening the main workspace.
+- Backend rejects application API access until the connection is verified;
+  health and workspace setup remain accessible to repair the connection.
+- Remote models require the user's API key; local models need no key.
+- Verification is held in memory for one hour, resets after restart, and is
+  invalidated by endpoint/model/key changes or a failed retest.
+- Browser startup rechecks configured AI; setup and errors remain available.
+- Built-in automatic application processing requires verified AI.
+- Existing business-rule tests isolate the gate; new tests exercise it directly.
+- README and other previously ignored documentation remain local.
+- Future implementation prompts: append this log, run relevant checks, and
+  commit/push the requested changes to the existing GitHub remote.
+- Validation: 64 backend tests passed; npm run build passed. Live model
+  connections were not exercised; protocol and gate tests use mock responses.

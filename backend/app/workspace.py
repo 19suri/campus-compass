@@ -1,9 +1,11 @@
 """One private local workspace. Every cloned installation supplies its own AI."""
 import base64
+import hashlib
+import time
 from typing import Literal
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -14,6 +16,28 @@ from app.settings import settings
 router = APIRouter(prefix="/api/workspace", tags=["Personal workspace"])
 # Session-only credentials never enter the database, API responses, or the repository.
 runtime_credentials: dict[str, str] = {}
+# Verification is process-local and expires. No keys or readiness flags are persisted.
+ai_verification: dict[str, object] = {}
+
+
+def connection_fingerprint(prefs):
+    return hashlib.sha256(repr((prefs.ai_provider, prefs.ai_base_url, prefs.ai_model,
+                               personal_ai_key(prefs.ai_base_url))).encode()).hexdigest()
+
+
+def ai_ready(prefs):
+    return (prefs.ai_provider == "compatible" and bool(prefs.ai_model.strip())
+            and ai_verification.get("fingerprint") == connection_fingerprint(prefs)
+            and time.monotonic() < ai_verification.get("expires", 0))
+
+
+def require_ai_ready(request: Request, db: Session = Depends(get_db)):
+    if (not request.url.path.startswith("/api/") or request.url.path.startswith("/api/workspace")
+            or request.url.path == "/api/health" or request.method == "OPTIONS"):
+        return
+    if not ai_ready(preferences(db)):
+        raise HTTPException(428, "Connect and successfully test your local AI model or personal API key in workspace setup before using the application.")
+
 
 
 def validate_endpoint(value: str) -> str:
@@ -109,19 +133,23 @@ def priority_rank(job, prefs):
 @router.get("")
 def read_workspace(db: Session = Depends(get_db)):
     prefs = preferences(db)
-    return {**prefs.model_dump(), "ai_key_present": bool(personal_ai_key(prefs.ai_base_url)),
+    return {**prefs.model_dump(), "ai_key_present": bool(personal_ai_key(prefs.ai_base_url)), "ai_ready": ai_ready(prefs),
             "connector_configured": bool(connector_config(db)[0]),
             "status_sync_configured": bool(settings.submission_status_url), "mode": "personal-local"}
 
 
 @router.put("")
 def save_workspace(data: Preferences, db: Session = Depends(get_db)):
+    if data.automatic_enabled and not ai_ready(data):
+        raise HTTPException(422, "Successfully test your AI connection before enabling automation.")
     if data.automatic_enabled and data.ai_provider == "external_agent":
         raise HTTPException(422, "External-agent mode is driven by your agent. Use its polling loop rather than the built-in automatic worker.")
     if data.automatic_enabled and data.ai_provider == "compatible" and not data.ai_model.strip():
         raise HTTPException(422, "Set your personal AI model before enabling automation.")
     if data.automatic_enabled and data.automatic_mode == "live" and not (data.connector_url or settings.submission_url):
         raise HTTPException(422, "Configure your submission connector before enabling live automation.")
+    if connection_fingerprint(data) != connection_fingerprint(preferences(db)):
+        ai_verification.clear()
     row = db.get(WorkspacePreferences, 1)
     if row is None:
         row = WorkspacePreferences(id=1)
@@ -154,6 +182,8 @@ class Credentials(BaseModel):
 
 @router.put("/credentials")
 def set_credentials(data: Credentials):
+    if data.ai_key is not None and data.ai_key != personal_ai_key(data.ai_base_url):
+        ai_verification.clear()
     for name, value in data.model_dump(exclude_none=True).items():
         if name != "ai_base_url" or data.ai_key is not None:
             runtime_credentials[name] = value
@@ -163,16 +193,26 @@ def set_credentials(data: Credentials):
 @router.post("/ai-test")
 def test_ai(db: Session = Depends(get_db)):
     from app.tailoring import ask_personal_ai
+    ai_verification.clear()
     prefs = preferences(db)
     if prefs.ai_provider != "compatible":
         raise HTTPException(422, "Choose a personal compatible model to test its connection.")
+    local = urlparse(prefs.ai_base_url).hostname in ("localhost", "127.0.0.1", "::1")
+    if not local and not personal_ai_key(prefs.ai_base_url):
+        raise HTTPException(422, "Enter your own API key before testing a remote model.")
+    fingerprint = connection_fingerprint(prefs)
     try:
         answer = ask_personal_ai(prefs, [{"role": "user", "content": 'Return only the JSON object {"ok":true}.'}])
         if answer.get("ok") is not True:
             raise ValueError("Your model did not return the expected JSON confirmation.")
     except ValueError as error:
         raise HTTPException(502, str(error)) from error
-    return {"ok": True, "model": prefs.ai_model}
+    # A settings/key change while the request was running must not verify the new connection.
+    db.expire_all()
+    if fingerprint != connection_fingerprint(preferences(db)):
+        raise HTTPException(409, "AI settings changed during the test. Test the current connection again.")
+    ai_verification.update(fingerprint=fingerprint, expires=time.monotonic() + 3600)
+    return {"ok": True, "model": prefs.ai_model, "ai_ready": True}
 
 
 @router.get("/local-models")
