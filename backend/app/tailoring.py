@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from urllib.parse import urlparse
 from typing import Annotated
 
 import httpx
@@ -69,15 +70,30 @@ def ask_personal_ai(prefs, messages):
     if not prefs.ai_model.strip():
         raise ValueError("Set your personal AI model in Workspace settings.")
     headers = {"Content-Type": "application/json"}
-    key = personal_ai_key()
+    key = personal_ai_key(prefs.ai_base_url)
     if key:
         headers["Authorization"] = f"Bearer {key}"
+    anthropic = urlparse(prefs.ai_base_url).hostname == "api.anthropic.com"
+    if anthropic and not key:
+        raise ValueError("Enter your own Claude API key in Workspace settings.")
     try:
-        response = httpx.post(prefs.ai_base_url.rstrip("/") + "/chat/completions",
-                              json={"model": prefs.ai_model, "messages": messages, "stream": False},
-                              headers=headers, timeout=90, follow_redirects=False)
+        if anthropic:
+            headers.pop("Authorization", None)
+            headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+            body = {"model": prefs.ai_model, "max_tokens": 2048,
+                    "messages": [m for m in messages if m["role"] != "system"]}
+            system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+            if system:
+                body["system"] = system
+            path = "/messages"
+        else:
+            body = {"model": prefs.ai_model, "messages": messages, "stream": False}
+            path = "/chat/completions"
+        response = httpx.post(prefs.ai_base_url.rstrip("/") + path,
+                              json=body, headers=headers, timeout=90, follow_redirects=False)
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
+        content = ("".join(block["text"] for block in response.json()["content"] if block.get("type") == "text")
+                   if anthropic else response.json()["choices"][0]["message"]["content"])
         if not isinstance(content, str):
             raise ValueError("Non-text model output")
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())

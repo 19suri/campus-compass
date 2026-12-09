@@ -200,3 +200,39 @@ def test_verified_status_connector_updates_outcome(client, monkeypatch):
         json={"updates": [{"submission_id": row["id"], "status": "interview", "notes": "ATS invitation"}]}, request=httpx.Request("POST", url)))
     assert client.post("/api/submissions/sync-status").status_code == 200
     assert client.get("/api/application-dashboard").json()[0]["status"] == "interview"
+
+
+def test_discovery_reports_servers_independently_and_never_sends_keys(client, monkeypatch):
+    def inventory(url, **kwargs):
+        assert "headers" not in kwargs
+        assert kwargs["follow_redirects"] is False
+        if "11434" in url:
+            raise httpx.ConnectError("not running")
+        return httpx.Response(200, json={"data": [{"id": "local-instruct"}, None, {"id": "local-instruct"}]}, request=httpx.Request("GET", url))
+    monkeypatch.setattr("httpx.get", inventory)
+    result = client.get("/api/workspace/ai-discovery").json()["services"]
+    assert result[0]["available"] is False
+    assert result[1]["models"] == ["local-instruct"]
+
+
+def test_claude_native_protocol_and_bound_credentials(client, monkeypatch):
+    profile(client)
+    prefs(client, ai_provider="compatible", ai_base_url="https://api.anthropic.com/v1", ai_model="user-claude-model")
+    client.put("/api/workspace/credentials", json={"ai_key": "own-claude-key", "ai_base_url": "https://api.anthropic.com/v1"})
+    def model(url, **kwargs):
+        assert url == "https://api.anthropic.com/v1/messages"
+        assert kwargs["headers"]["x-api-key"] == "own-claude-key"
+        assert "Authorization" not in kwargs["headers"]
+        assert kwargs["json"]["max_tokens"] > 0
+        assert kwargs["json"]["system"]
+        assert all(m["role"] != "system" for m in kwargs["json"]["messages"])
+        return httpx.Response(200, json={"content": [{"type": "text", "text": json.dumps({"skills": [0], "projects": [], "experience": [], "certifications": []})}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr("app.tailoring.httpx.post", model)
+    assert client.post("/api/jobs/1/tailor", json={}).status_code == 200
+    from app.workspace import personal_ai_key
+    assert personal_ai_key("https://api.openai.com/v1") == ""
+
+
+def test_discovery_handles_malformed_inventory(client, monkeypatch):
+    monkeypatch.setattr("httpx.get", lambda url, **kwargs: httpx.Response(200, json={"models": None, "data": {}}, request=httpx.Request("GET", url)))
+    assert all(not s["available"] for s in client.get("/api/workspace/ai-discovery").json()["services"])

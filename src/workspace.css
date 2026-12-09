@@ -116,3 +116,8 @@
 .timeline-event span { font-size: 10px; color: #8b988f; }
 @media (max-width: 800px) { .preference-cards { grid-template-columns: 1fr; } .preference-card { min-height: auto; } .settings-card { padding: 21px; } .application-metrics { grid-template-columns: repeat(2, 1fr); } .application-toolbar { flex-wrap: wrap; } .application-toolbar .search-box { flex-basis: 100%; } .application-card-main { flex-wrap: wrap; } .application-card-main .pipeline-status { margin-left: 48px; } .settings-save { flex-direction: column; } .settings-save .primary-button { width: 100%; justify-content: center; } }
 @media (max-width: 500px) { .onboarding-brand { font-size: 16px; } .onboarding-brand > span:last-child { font-size: 8px; } .settings-card .form-grid { grid-template-columns: 1fr; } .settings-card .full-width { grid-column: auto; } .application-card { padding: 17px; } .application-card-actions > select { margin-left: 0; width: 100%; } }
+
+.ai-discovery-panel { padding: 18px; margin-bottom: 20px; border: 1px solid var(--border, #dce3df); border-radius: 12px; }
+.ai-discovery-panel p, .ai-discovery-panel li { font-size: 13px; line-height: 1.6; }
+.ai-discovery-panel .text-button { margin: 6px 12px 6px 0; }
+.ai-discovery-panel details { margin: 14px 0; }

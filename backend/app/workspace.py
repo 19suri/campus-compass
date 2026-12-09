@@ -74,8 +74,13 @@ def preferences(db: Session) -> Preferences:
     return Preferences.model_validate(row.data if row else {})
 
 
-def personal_ai_key():
-    return runtime_credentials.get("ai_key", "") or settings.personal_ai_key.get_secret_value()
+def personal_ai_key(base_url=None):
+    bound = runtime_credentials.get("ai_base_url")
+    if base_url is not None and bound and bound != base_url:
+        return ""
+    if "ai_key" in runtime_credentials:
+        return runtime_credentials["ai_key"]
+    return settings.personal_ai_key.get_secret_value()
 
 
 def connector_config(db):
@@ -104,7 +109,7 @@ def priority_rank(job, prefs):
 @router.get("")
 def read_workspace(db: Session = Depends(get_db)):
     prefs = preferences(db)
-    return {**prefs.model_dump(), "ai_key_present": bool(personal_ai_key()),
+    return {**prefs.model_dump(), "ai_key_present": bool(personal_ai_key(prefs.ai_base_url)),
             "connector_configured": bool(connector_config(db)[0]),
             "status_sync_configured": bool(settings.submission_status_url), "mode": "personal-local"}
 
@@ -142,6 +147,7 @@ def save_guide_progress(data: GuideProgress, db: Session = Depends(get_db)):
 
 
 class Credentials(BaseModel):
+    ai_base_url: str | None = Field(default=None, max_length=1000)
     ai_key: str | None = Field(default=None, max_length=4000)
     connector_token: str | None = Field(default=None, max_length=4000)
 
@@ -149,7 +155,8 @@ class Credentials(BaseModel):
 @router.put("/credentials")
 def set_credentials(data: Credentials):
     for name, value in data.model_dump(exclude_none=True).items():
-        runtime_credentials[name] = value
+        if name != "ai_base_url" or data.ai_key is not None:
+            runtime_credentials[name] = value
     return {"ok": True, "storage": "server memory until restart"}
 
 
@@ -178,3 +185,30 @@ def local_models():
         return {"available": True, "models": names}
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         return {"available": False, "models": [], "message": "Start Ollama locally with ollama serve and pull a model, then test the connection. No API key is required."}
+
+
+@router.get("/ai-discovery")
+def ai_discovery():
+    """Probe fixed loopback services only; never transmit credentials or resume data."""
+    import httpx
+    from concurrent.futures import ThreadPoolExecutor
+
+    def probe(service):
+        name, base, path, collection, field = service
+        try:
+            response = httpx.get(base + path, timeout=2, follow_redirects=False)
+            response.raise_for_status()
+            rows = response.json()[collection]
+            if not isinstance(rows, list):
+                raise ValueError("Invalid model inventory")
+            models = list(dict.fromkeys(row[field] for row in rows
+                          if isinstance(row, dict) and isinstance(row.get(field), str) and row[field].strip()))
+            return {"name": name, "base_url": base + "/v1", "available": True, "models": models}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            return {"name": name, "base_url": base + "/v1", "available": False, "models": []}
+
+    services = [("Ollama", "http://127.0.0.1:11434", "/api/tags", "models", "name"),
+                ("LM Studio", "http://127.0.0.1:1234", "/v1/models", "data", "id")]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        detected = list(pool.map(probe, services))
+    return {"services": detected, "message": "Detection checks running servers on this machine. A stopped or authenticated server may not be detected. Test a model to verify text and JSON support."}

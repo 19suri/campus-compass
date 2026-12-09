@@ -23,3 +23,11 @@ backend/source_samples/
 Thumbs.db
 
 .vscode/
+
+# Personal documentation kept only in this local workspace
+/README.md
+/interview preparation.txt
+/docs/
+/AGENTS.md
+/CONTRIBUTING.md
+/SECURITY.md
