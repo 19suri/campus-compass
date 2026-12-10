@@ -90,7 +90,7 @@ export interface ApplicationItem {
   tailored_resume: Record<string, unknown> | null;
 }
 
-export async function request<T>(url: string, init?: RequestInit): Promise<T> {
+async function checkedResponse(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, {
     ...init,
     headers: {
@@ -111,10 +111,23 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error(message);
   }
 
+  return response;
+}
+
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await checkedResponse(url, init);
   if (response.status === 204) {
     return undefined as T;
   }
   return response.json() as Promise<T>;
+}
+
+export async function downloadFile(url: string, filename: string, init?: RequestInit) {
+  const response = await checkedResponse(url, init);
+  const blobUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = blobUrl; link.download = filename; link.click();
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }
 
 export const api = {

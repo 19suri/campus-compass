@@ -13,6 +13,7 @@ from app.models import Application, Job, Submission
 from app.settings import settings
 from app.workspace import connector_config
 from app.tailoring import TailorInput, tailor_resume, resume_text
+from app.resume_latex import latex_download
 from app.workspace import preferences
 
 router = APIRouter(prefix="/api", tags=["Application lifecycle"])
@@ -90,12 +91,14 @@ def dashboard(db: Session = Depends(get_db)):
 
 
 @router.get("/submissions/{submission_id}/resume")
-def download_resume(submission_id: int, db: Session = Depends(get_db)):
+def download_resume(submission_id: int, db: Session = Depends(get_db), format: Literal["txt", "tex", "zip"] = "txt"):
     row = db.get(Submission, submission_id)
     if row is None:
         raise HTTPException(404, "Submission not found")
     if not row.payload.get("tailoring"):
         raise HTTPException(422, "This older record has no tailored resume. Prepare a new draft first.")
+    if format in ("tex", "zip"):
+        return latex_download(row.payload["resume"], f"tailored-resume-{row.id}", format)
     return Response(resume_text(row.payload["resume"]), media_type="text/plain; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="tailored-resume-{row.id}.txt"'})
 

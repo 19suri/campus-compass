@@ -41,3 +41,25 @@ CHANGES MADE
   remains unverified until a local server/model or personal API connection
   is made available. These are integration results, not unit-test passes.
 - No application code changed; existing test/build results remain unchanged.
+
+2026-12-10 - Overleaf LaTeX resumes and automated tailored applications
+- Added deterministic master and job-specific LaTeX source exports, with all
+  resume fields escaped as text to prevent TeX commands in user content.
+- Added Overleaf ZIP exports containing main.tex and usage instructions.
+- Preserved contact/academic facts including CGPA, study stage, and Unicode;
+  non-Latin scripts may require choosing a matching font in Overleaf.
+- Master exports support current unsaved editor content without changing
+  the saved master. Tailored exports use each validated saved snapshot.
+- Added source/ZIP download controls in Master resume and My applications.
+- Added tailored_latex and latex_compiler to outgoing connector requests;
+  only the filtered resume goes out, not the full master snapshot.
+- Live batches now send eligible prepared drafts as well as new matches;
+  confirmed/uncertain attempts retain existing duplicate protections.
+- Existing opt-in hourly automation uses the same tailored export pipeline.
+- Added instructions in LOCAL_SETUP.txt; ignored documentation stays local.
+- Validation: 69 backend tests passed; npm run build passed. Tests cover
+  escaping, ZIP contents, snapshot fidelity, master preservation, failed
+  tailoring export guards, and one-time connector submission of drafts.
+- Limitations: no local TeX compiler found, so PDF compilation was not tested.
+  No real model or employer submission was exercised. Overleaf upload is
+  user-controlled; connectors must compile/upload employer-required PDFs.

@@ -16,6 +16,7 @@ from app.settings import settings
 from app.student_rules import fits_stage, student_fit
 from app.workspace import preferences, priority_rank, company_type, connector_config
 from app.tailoring import Selection, tailor_resume, resume_text
+from app.resume_latex import resume_latex, latex_download
 
 router = APIRouter(prefix="/api", tags=["Master resume & autopilot"])
 Db = Annotated[Session, Depends(get_db)]
@@ -71,6 +72,17 @@ def resume_data(db: Session) -> ResumeInput:
 @router.get("/resume", response_model=ResumeInput)
 def read_resume(db: Db):
     return resume_data(db)
+
+
+@router.get("/resume/latex")
+def export_master_latex(db: Db, format: Literal["tex", "zip"] = "tex"):
+    return latex_download(resume_data(db).model_dump(), "master-resume", format)
+
+
+@router.post("/resume/latex")
+def export_draft_latex(data: ResumeInput, format: Literal["tex", "zip"] = "tex"):
+    # Export the current editor content without silently changing the saved master.
+    return latex_download(data.model_dump(), "master-resume", format)
 
 
 @router.put("/resume", response_model=ResumeInput)
@@ -169,7 +181,7 @@ def process_applications(data: RunInput, db: Session):
             continue
         existing = db.scalar(select(Submission).where(Submission.job_id == job.id))
         if existing:
-            if data.mode == "live" and data.job_id == job.id and existing.status == "prepared":
+            if data.mode == "live" and existing.status == "prepared":
                 submit_prepared(existing, db)
                 created += 1
                 outcomes[existing.status] = outcomes.get(existing.status, 0) + 1
@@ -222,6 +234,8 @@ def submit_prepared(row, db):
     # The full master snapshot remains local. Only the filtered resume goes to the company connector.
     outgoing = {key: row.payload[key] for key in ("job", "resume", "matched_skills")}
     outgoing["tailored_text"] = resume_text(row.payload["resume"])
+    outgoing["tailored_latex"] = resume_latex(row.payload["resume"])
+    outgoing["latex_compiler"] = "xelatex"
     try:
         response = httpx.post(url, json=outgoing,
                               headers={"Authorization": f"Bearer {token}", "Idempotency-Key": f"application-{row.id}"}, timeout=30)

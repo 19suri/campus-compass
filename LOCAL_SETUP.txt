@@ -47,3 +47,31 @@ Keep the personal API on 127.0.0.1. Each person uses their own copy.
 
 Stop both terminals with Ctrl+C. Your local database stays on your device.
 Never publish your .env, database, resume exports or personal API keys.
+
+OVERLEAF AND AUTOMATIC JOB-SPECIFIC RESUMES
+- Master resume: export Text, LaTeX source, or Overleaf ZIP. The LaTeX/ZIP
+  buttons export the current editor contents without saving them silently.
+- In Overleaf choose New Project > Upload Project, select the ZIP, set
+  main.tex as the main document, and choose XeLaTeX. Recompile and review
+  every page before using the downloaded PDF. Uploading shares that resume
+  with Overleaf; the app does not automatically upload to Overleaf.
+- For non-Latin scripts, choose a font that covers the resume's language.
+- Prepare job-specific resumes through Discover or Application copilot.
+  Your model selects only existing master facts; no qualifications are invented.
+- My applications offers text, LaTeX and ZIP downloads from each saved
+  tailored snapshot. Changes to the master do not rewrite existing snapshots.
+- Choose Live connector in the copilot, or explicitly enable hourly Live
+  processing in My workspace & AI, to send eligible matching applications.
+  Live batches include eligible prepared drafts as well as new matches.
+  A verified AI connection and your company-capable connector are required.
+- The connector receives filtered resume JSON, tailored_text, tailored_latex,
+  latex_compiler (xelatex), and job/matched_skills fields. It must handle any
+  PDF compilation/upload required by the employer and return submitted=true
+  plus an actual reference. LaTeX source is not a compiled PDF attachment.
+- Missing or uncertain receipts remain Needs review, never Confirmed.
+  Sent and uncertain attempts are not automatically retried.
+- Export API: GET /api/resume/latex?format=tex|zip (saved master);
+  POST /api/resume/latex?format=tex|zip (validated editor JSON, no save);
+  GET /api/submissions/{id}/resume?format=txt|tex|zip (tailored snapshot).
+- Help: https://docs.overleaf.com/managing-projects-and-files/uploading-a-project
+  Compiler: https://www.overleaf.com/learn/latex/XeLaTeX

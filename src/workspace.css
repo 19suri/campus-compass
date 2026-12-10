@@ -121,3 +121,5 @@
 .ai-discovery-panel p, .ai-discovery-panel li { font-size: 13px; line-height: 1.6; }
 .ai-discovery-panel .text-button { margin: 6px 12px 6px 0; }
 .ai-discovery-panel details { margin: 14px 0; }
+
+.resume-export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
