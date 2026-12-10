@@ -25,3 +25,19 @@ CHANGES MADE
   commit/push the requested changes to the existing GitHub remote.
 - Validation: 64 backend tests passed; npm run build passed. Live model
   connections were not exercised; protocol and gate tests use mock responses.
+
+2026-12-10 - Live AI connection checks
+- App backend on 127.0.0.1:8000: connection refused/not running.
+- Ollama on 127.0.0.1:11434: connection refused/not running.
+- LM Studio on 127.0.0.1:1234: connection refused/not running.
+- ollama and lms commands were not found on PATH; standard per-user
+  Ollama and LM Studio executable locations were absent. Other installation
+  locations or custom ports were not ruled out.
+- OpenAI chat/completions and Claude messages endpoints were reachable:
+  each returned HTTP 401 to an unauthenticated request with a tiny test body.
+- No private environment values, database data, resumes or stored keys were
+  read. No authenticated inference or model download was performed.
+- Result: provider network reachability confirmed; successful live inference
+  remains unverified until a local server/model or personal API connection
+  is made available. These are integration results, not unit-test passes.
+- No application code changed; existing test/build results remain unchanged.
