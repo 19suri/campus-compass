@@ -2,7 +2,6 @@
 import hashlib
 import json
 import re
-from urllib.parse import urlparse
 from typing import Annotated
 
 import httpx
@@ -10,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.ai_connections import connection_kind, ai_headers
 from app.database import get_db
 from app.models import Job
 from app.workspace import preferences, personal_ai_key
@@ -69,17 +69,12 @@ def rule_selection(catalog, job):
 def ask_personal_ai(prefs, messages):
     if not prefs.ai_model.strip():
         raise ValueError("Set your personal AI model in Workspace settings.")
-    headers = {"Content-Type": "application/json"}
+    kind = connection_kind(prefs.ai_base_url)
     key = personal_ai_key(prefs.ai_base_url)
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    anthropic = urlparse(prefs.ai_base_url).hostname == "api.anthropic.com"
-    if anthropic and not key:
-        raise ValueError("Enter your own Claude API key in Workspace settings.")
+    headers = ai_headers(kind, key)
+    anthropic = kind == "claude"
     try:
         if anthropic:
-            headers.pop("Authorization", None)
-            headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
             body = {"model": prefs.ai_model, "max_tokens": 2048,
                     "messages": [m for m in messages if m["role"] != "system"]}
             system = "\n".join(m["content"] for m in messages if m["role"] == "system")
@@ -87,7 +82,10 @@ def ask_personal_ai(prefs, messages):
                 body["system"] = system
             path = "/messages"
         else:
-            body = {"model": prefs.ai_model, "messages": messages, "stream": False}
+            body = {"model": prefs.ai_model, "messages": messages, "stream": False,
+                    "response_format": {"type": "json_object"}}
+            if kind == "openai":
+                body["store"] = False
             path = "/chat/completions"
         response = httpx.post(prefs.ai_base_url.rstrip("/") + path,
                               json=body, headers=headers, timeout=90, follow_redirects=False)
@@ -101,7 +99,7 @@ def ask_personal_ai(prefs, messages):
         if not isinstance(result, dict):
             raise ValueError("Expected a JSON object")
         return result
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         code = f" (HTTP {error.response.status_code})" if isinstance(error, httpx.HTTPStatusError) else ""
         raise ValueError(f"Your personal AI connection failed or returned invalid JSON{code}. Nothing was submitted. Check your endpoint, model and personal key.") from error
 

@@ -18,14 +18,16 @@ def refresh_loop(stop: Event):
                 sync_feeds(db)
                 if stop.is_set():
                     break
-                from app.workspace import preferences, ai_ready
+                from app.workspace import preferences, ai_ready, test_ai
                 from app.autopilot import RunInput, process_applications
                 from app.application_tracking import sync_statuses
                 from app.settings import settings
                 prefs = preferences(db)
                 now = time.monotonic()
-                if ai_ready(prefs) and prefs.automatic_enabled and prefs.onboarded and prefs.ai_provider != "external_agent" and now - last_application_run >= 3600:
+                if prefs.automatic_enabled and prefs.onboarded and prefs.ai_provider == "compatible" and now - last_application_run >= 3600:
                     last_application_run = now
+                    if not ai_ready(prefs):
+                        test_ai(db)
                     process_applications(RunInput(mode=prefs.automatic_mode), db)
                 if settings.submission_status_url and now - last_status_sync >= 3600:
                     last_status_sync = now

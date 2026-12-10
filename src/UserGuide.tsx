@@ -12,7 +12,7 @@ const steps = [
     intro: "Save everything you might want to highlight once. Job-specific resumes use a selection of those facts.",
     points: ["Add skills, projects, coursework, internships, education and achievements. Full-time experience is optional.", "Choose third year, final semester or graduated fresher so student screening follows your stage.", "Save preferred roles, locations and your minimum match score. Save changes before switching sections."] },
   { title: "Choose a model. Change it whenever you need.", label: "Your model", target: "settings", action: "Open model settings",
-    intro: "Use your own local Ollama or LM Studio model, or a cloud API. Verify a working connection before using the workspace. Choosing keyword-only or external-agent mode returns you to required AI setup.",
+    intro: "Choose Ollama, LM Studio, OpenAI API or Claude API. A working connection is required before the workspace opens; there is no keyword-only setup option.",
     points: ["For Ollama, download your preferred model yourself, then refresh the installed-model list and use its exact name.", "To switch, open My workspace & AI, change Your model name (and base URL/key for a different provider), test it, then save.", "Testing pauses built-in automatic processing. Re-enable it and save only after you are ready. Existing application snapshots keep the version already prepared; regenerate an unsent draft to use the new model."] },
   { title: "Discover openings that fit your stage", label: "Discover jobs", target: "discover", action: "Open Discover jobs",
     intro: "Search monitored sources and use opportunity, employer, location and workplace filters.",

@@ -6,9 +6,10 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from sqlalchemy.orm import Session
 
+from app.ai_connections import connection_kind, ai_headers
 from app.database import get_db
 from app.models import WorkspacePreferences
 from app.settings import settings
@@ -140,6 +141,11 @@ def read_workspace(db: Session = Depends(get_db)):
 
 @router.put("")
 def save_workspace(data: Preferences, db: Session = Depends(get_db)):
+    if data.ai_provider == "compatible":
+        try:
+            connection_kind(data.ai_base_url)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
     if data.automatic_enabled and not ai_ready(data):
         raise HTTPException(422, "Successfully test your AI connection before enabling automation.")
     if data.automatic_enabled and data.ai_provider == "external_agent":
@@ -197,9 +203,11 @@ def test_ai(db: Session = Depends(get_db)):
     prefs = preferences(db)
     if prefs.ai_provider != "compatible":
         raise HTTPException(422, "Choose a personal compatible model to test its connection.")
-    local = urlparse(prefs.ai_base_url).hostname in ("localhost", "127.0.0.1", "::1")
-    if not local and not personal_ai_key(prefs.ai_base_url):
-        raise HTTPException(422, "Enter your own API key before testing a remote model.")
+    try:
+        kind = connection_kind(prefs.ai_base_url)
+        ai_headers(kind, personal_ai_key(prefs.ai_base_url))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
     fingerprint = connection_fingerprint(prefs)
     try:
         answer = ask_personal_ai(prefs, [{"role": "user", "content": 'Return only the JSON object {"ok":true}.'}])
@@ -252,3 +260,40 @@ def ai_discovery():
     with ThreadPoolExecutor(max_workers=2) as pool:
         detected = list(pool.map(probe, services))
     return {"services": detected, "message": "Detection checks running servers on this machine. A stopped or authenticated server may not be detected. Test a model to verify text and JSON support."}
+
+
+class ModelLookup(BaseModel):
+    ai_base_url: str = Field(max_length=1000)
+    ai_key: SecretStr | None = None
+
+
+@router.post("/ai-models")
+def selected_models(data: ModelLookup | None = None, db: Session = Depends(get_db)):
+    """List selected models without persisting supplied credentials or draft settings."""
+    import httpx
+    prefs = preferences(db)
+    if data is None and prefs.ai_provider != "compatible":
+        raise HTTPException(422, "Select a local model, OpenAI or Claude connection first.")
+    try:
+        base_url = (data.ai_base_url if data else prefs.ai_base_url).rstrip("/")
+        kind = connection_kind(base_url)
+        key = personal_ai_key(base_url) if base_url == prefs.ai_base_url else ""
+        if data and data.ai_key is not None:
+            key = data.ai_key.get_secret_value()
+        headers = ai_headers(kind, key)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    try:
+        response = httpx.get(base_url + "/models", headers=headers,
+                             timeout=10, follow_redirects=False)
+        response.raise_for_status()
+        rows = response.json()["data"]
+        if not isinstance(rows, list):
+            raise ValueError("Invalid inventory")
+        names = sorted({row["id"] for row in rows if isinstance(row, dict)
+                        and isinstance(row.get("id"), str) and row["id"].strip()})
+        return {"models": names, "connection": kind,
+                "message": "Choose a text/chat model and test it. Listing a model does not verify inference support."}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+        status = f" (HTTP {error.response.status_code})" if isinstance(error, httpx.HTTPStatusError) else ""
+        raise HTTPException(502, f"Could not list models{status}. Check that the server is running, your personal key is valid, and the endpoint supports /models. You can still enter a model ID manually.") from error

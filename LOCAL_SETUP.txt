@@ -75,3 +75,50 @@ OVERLEAF AND AUTOMATIC JOB-SPECIFIC RESUMES
   GET /api/submissions/{id}/resume?format=txt|tex|zip (tailored snapshot).
 - Help: https://docs.overleaf.com/managing-projects-and-files/uploading-a-project
   Compiler: https://www.overleaf.com/learn/latex/XeLaTeX
+
+SUPPORTED AI CONNECTIONS (updated 2026-12-10)
+Select Ollama, LM Studio, OpenAI API or Claude API in My workspace & AI.
+Only local loopback /v1 servers and the official OpenAI/Claude /v1 HTTPS
+endpoints are accepted. There is no keyword-only startup bypass.
+
+Ollama:
+- Install from https://ollama.com/download and start Ollama.
+- If its server is not running: ollama serve
+- Download a text model: ollama pull qwen2.5:3b
+- Select http://localhost:11434/v1 and qwen2.5:3b in the app.
+- Use locally downloaded models for local inference; some runtimes also
+  offer cloud-routed models. Endpoint detection alone does not prove where
+  a model executes. No developer key or cloud fallback is supplied.
+
+LM Studio:
+- Install from https://lmstudio.ai, download a text instruction model and
+  load it. Start the server in Developer, or run:
+  lms server start --port 1234 --bind 127.0.0.1
+- Select http://localhost:1234/v1 in the app. If server authentication is
+  enabled, enter its API token. CORS is not needed: Python calls the server.
+
+OpenAI / Claude:
+- Choose OpenAI (https://api.openai.com/v1) or Claude
+  (https://api.anthropic.com/v1). Enter your own developer API key in the
+  app's password field, never a chat website password or session cookie.
+- Click List available models, choose a text/chat model, then test it.
+  Manual model IDs are also supported. Model-list results can contain
+  models that do not support chat/JSON; only inference testing verifies it.
+- Model listing uses the entered key only for that selected endpoint; it
+  does not save settings, key values, or change verification/automation.
+- The API requires developer account access and applicable API billing.
+  Signing into the ChatGPT/Claude chat website does not link this app.
+- Cloud calls send the tailoring catalog to that provider. Local runtime
+  requests use OpenAI-style chat JSON; Claude uses native Messages JSON.
+
+Test my model connection must succeed before the workspace opens. After
+testing, save preferences. Future tailoring uses only the selected model.
+Hourly automatic batches recheck an expired connection before processing;
+failed rechecks stop that batch, with no automatic provider fallback.
+
+Reference documentation:
+https://docs.ollama.com/api/openai-compatibility
+https://lmstudio.ai/docs/developer/openai-compat/models
+https://lmstudio.ai/docs/cli/serve/server-start
+https://platform.claude.com/docs/en/api/messages
+https://developers.openai.com/api/reference/resources/models/methods/list

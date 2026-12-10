@@ -63,3 +63,23 @@ CHANGES MADE
 - Limitations: no local TeX compiler found, so PDF compilation was not tested.
   No real model or employer submission was exercised. Overleaf upload is
   user-controlled; connectors must compile/upload employer-required PDFs.
+
+2026-12-10 - Local AI and official OpenAI/Claude linkage
+- Checked the official Ollama, LM Studio, OpenAI and Claude integration docs.
+- Added a four-provider selector and explicit LM Studio preset. Removed
+  keyword-only/external-agent choices from the setup UI; the AI gate remains.
+- Restricted inference to local loopback /v1 endpoints or the official
+  OpenAI/Claude HTTPS endpoints. Arbitrary remote destinations are blocked
+  before any model request or credential forwarding.
+- Added selected-provider model listing, including authenticated LM Studio
+  and cloud accounts, without saving draft settings or supplied keys.
+- Local/OpenAI chat requests explicitly ask for JSON; OpenAI requests use
+  store=false. Claude continues to use its native Messages protocol.
+- Hourly automation rechecks expired verification before processing. A
+  failed recheck stops that batch and never switches to another provider.
+- Updated in-app help, the guide and LOCAL_SETUP.txt with connection steps
+  and official documentation links. Existing local databases need no migration.
+- Validation: 88 backend tests passed; frontend production build passed.
+- Device check: neither local server responded on default ports; ollama/lms
+  were not on PATH. No runtime or weights installed; no private keys read.
+  Live inference still needs a running model or user-entered cloud API key.

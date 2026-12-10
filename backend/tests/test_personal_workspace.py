@@ -165,7 +165,7 @@ def test_company_priority_changes_real_application_order(client):
 def test_saved_automatic_preferences_drive_worker(client, monkeypatch):
     from app.job_worker import refresh_loop
     monkeypatch.setattr("app.workspace.ai_ready", lambda prefs: True)
-    prefs(client, automatic_enabled=True, automatic_mode="prepare")
+    prefs(client, ai_provider="compatible", ai_model="local-model", automatic_enabled=True, automatic_mode="prepare")
     stop = Event()
     calls = []
     monkeypatch.setattr("app.job_worker.SessionLocal", database)
