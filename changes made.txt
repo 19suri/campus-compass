@@ -83,3 +83,11 @@ CHANGES MADE
 - Device check: neither local server responded on default ports; ollama/lms
   were not on PATH. No runtime or weights installed; no private keys read.
   Live inference still needs a running model or user-entered cloud API key.
+
+2026-12-14 - Backend test verification and startup instructions
+- Re-ran the complete backend test suite: 88 passed, one existing
+  Starlette/httpx deprecation warning. No live AI requests or submissions
+  are part of these deterministic tests.
+- Confirmed the PowerShell startup commands in LOCAL_SETUP.txt and the
+  backend's loopback host/port and health endpoint configuration.
+- No application code changed; frontend build was not repeated.
