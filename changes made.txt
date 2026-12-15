@@ -145,3 +145,15 @@ CHANGES MADE
   timings do not guarantee performance for future resumes or larger models.
 - Validation: 100 backend tests and npm run build passed. Private PDF content,
   test inputs, outputs, databases and model weights remain outside commits.
+
+2026-12-15 - Expanded local interview preparation guide
+- Updated the intentionally ignored interview preparation document with desktop
+  GGUF discovery, scanning limits, downloads, runtime lifecycle, AI readiness,
+  structured selection and the real small-model failure/fix and limitations.
+- Added appearance/readability architecture, local verification methodology,
+  LaTeX/Overleaf exports, detailed questions/answers, a revised project pitch,
+  demo checklist and claims to avoid. Corrected outdated provider, guide and
+  test-count statements. No personal resume details were added.
+- Verification: checked section continuity, question/answer pairing and current
+  implementation references. Documentation only; application code is unchanged,
+  so tests/build were not repeated. The local guide remains outside commits.
