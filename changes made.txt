@@ -167,3 +167,16 @@ CHANGES MADE
   model formats, and added an end-to-end request explanation.
 - Checked referenced files and question/answer pairing. Documentation only;
   application checks were not repeated. The ignored guide stays local.
+
+2026-12-15 - Public installation and architecture README
+- Replaced the outdated local README with a public guide covering source/ZIP
+  download, prerequisites, Windows/macOS/Linux startup, GGUF downloads/runtime
+  setup, Ollama/LM Studio and optional user-owned cloud connections.
+- Explained the real data flow, matching, bounded model scans, fact selection,
+  application states, privacy, appearance, exports, troubleshooting and limits.
+- Removed only README.md from .gitignore so new GitHub visitors can read it.
+  Other ignored local documents, private data and machine-specific paths remain
+  excluded. The previous local README was backed up in the ignored .local folder.
+- Verified Markdown fences/anchors, repository links, command/script references
+  and absence of personal paths/content. Documentation-only change; the existing
+  recorded 100-test/build result is dated and not represented as a new run.

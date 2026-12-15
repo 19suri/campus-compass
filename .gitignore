@@ -25,7 +25,6 @@ Thumbs.db
 .vscode/
 
 # Personal documentation kept only in this local workspace
-/README.md
 /interview preparation.txt
 /docs/
 /AGENTS.md
