@@ -157,3 +157,13 @@ CHANGES MADE
 - Verification: checked section continuity, question/answer pairing and current
   implementation references. Documentation only; application code is unchanged,
   so tests/build were not repeated. The local guide remains outside commits.
+
+2026-12-15 - Language responsibilities in the local interview guide
+- Added a language-by-language explanation of what is used, why it was chosen,
+  its role, implementation locations and tradeoffs, with practice questions.
+- Covered TypeScript/TSX, JavaScript, Python, HTML, CSS, SQL, JSON/JSON Schema,
+  YAML/Markdown, PowerShell, LaTeX and the external C++ inference boundary.
+- Distinguished languages from libraries, frameworks, runtimes, databases and
+  model formats, and added an end-to-end request explanation.
+- Checked referenced files and question/answer pairing. Documentation only;
+  application checks were not repeated. The ignored guide stays local.
