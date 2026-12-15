@@ -91,3 +91,17 @@ CHANGES MADE
 - Confirmed the PowerShell startup commands in LOCAL_SETUP.txt and the
   backend's loopback host/port and health endpoint configuration.
 - No application code changed; frontend build was not repeated.
+
+2026-12-15 - Downloaded local GGUF inference, following CML's runtime approach
+- Added scripts/start_local_ai.py to run a user-supplied llama.cpp executable
+  and downloaded GGUF without an API key. Uses argument arrays, loopback only,
+  CPU by default, and explicit GPU/context/port options. No automatic downloads.
+- Added a downloaded GGUF connection choice, setup instructions, custom local
+  server selection and independent llama.cpp model detection on port 8084.
+- Local JSON calls use bounded output, deterministic sampling and disable
+  thinking where supported. Existing server-side fact selection remains intact.
+- Added launcher validation and mocked GGUF connection/tailoring coverage.
+- Validation: all 94 backend tests passed; npm run build passed; diff check
+  passed. One existing Starlette/httpx deprecation warning remains.
+- Actual GGUF inference is pending a user-supplied model and runtime path.
+  No private environment, resume, avatar or application data was inspected.

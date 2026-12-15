@@ -214,6 +214,9 @@ def test_discovery_reports_servers_independently_and_never_sends_keys(client, mo
     result = client.get("/api/workspace/ai-discovery").json()["services"]
     assert result[0]["available"] is False
     assert result[1]["models"] == ["local-instruct"]
+    assert result[2]["name"] == "llama.cpp (GGUF)"
+    assert result[2]["base_url"] == "http://127.0.0.1:8084/v1"
+    assert result[2]["models"] == ["local-instruct"]
 
 
 def test_claude_native_protocol_and_bound_credentials(client, monkeypatch):

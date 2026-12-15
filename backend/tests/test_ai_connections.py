@@ -78,6 +78,36 @@ def test_openai_uses_personal_key_and_disables_storage(client, monkeypatch):
     assert ask_personal_ai(Preferences(ai_model="account-text-model", ai_base_url="https://api.openai.com/v1"), [{"role": "user", "content": "Return JSON"}]) == {"ok": True}
 
 
+def test_gguf_server_verifies_then_tailors_existing_facts(client, monkeypatch):
+    from test_personal_workspace import profile
+    from app.main import app
+    from app.workspace import require_ai_ready
+    profile(client)
+    app.dependency_overrides.pop(require_ai_ready, None)
+    base = "http://127.0.0.1:8084/v1"
+    client.put("/api/workspace/credentials", json={"ai_base_url": base, "ai_key": ""})
+    assert client.put("/api/workspace", json={"ai_provider": "compatible", "ai_base_url": base,
+                                             "ai_model": "campus-local"}).status_code == 200
+    def chat(url, **kwargs):
+        assert url == base + "/chat/completions"
+        assert "Authorization" not in kwargs["headers"]
+        body = kwargs["json"]
+        assert body["model"] == "campus-local"
+        assert body["chat_template_kwargs"] == {"enable_thinking": False}
+        assert body["max_tokens"] == 2048
+        answer = ('{"ok":true}' if len(body["messages"]) == 1 else
+                  '{"skills":[0],"projects":[0],"experience":[0],"certifications":[]}')
+        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr("httpx.post", chat)
+    assert client.get("/api/profile").status_code == 428
+    assert client.post("/api/workspace/ai-test").json()["ai_ready"] is True
+    response = client.post("/api/jobs/1/tailor", json={})
+    assert response.status_code == 200
+    assert response.json()["resume"]["skills"] == ["React"]
+    assert response.json()["method"] == "personal_ai"
+
+
 def test_hourly_worker_rechecks_expired_connection_before_processing(client, monkeypatch):
     from threading import Event
     from app.job_worker import refresh_loop

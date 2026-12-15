@@ -256,8 +256,9 @@ def ai_discovery():
             return {"name": name, "base_url": base + "/v1", "available": False, "models": []}
 
     services = [("Ollama", "http://127.0.0.1:11434", "/api/tags", "models", "name"),
-                ("LM Studio", "http://127.0.0.1:1234", "/v1/models", "data", "id")]
-    with ThreadPoolExecutor(max_workers=2) as pool:
+                ("LM Studio", "http://127.0.0.1:1234", "/v1/models", "data", "id"),
+                ("llama.cpp (GGUF)", "http://127.0.0.1:8084", "/v1/models", "data", "id")]
+    with ThreadPoolExecutor(max_workers=3) as pool:
         detected = list(pool.map(probe, services))
     return {"services": detected, "message": "Detection checks running servers on this machine. A stopped or authenticated server may not be detected. Test a model to verify text and JSON support."}
 

@@ -81,6 +81,41 @@ Select Ollama, LM Studio, OpenAI API or Claude API in My workspace & AI.
 Only local loopback /v1 servers and the official OpenAI/Claude /v1 HTTPS
 endpoints are accepted. There is no keyword-only startup bypass.
 
+DOWNLOADED GGUF MODELS / LLAMA.CPP (2026-12-15)
+This follows CML's local GGUF -> llama.cpp -> loopback /v1 approach.
+You may reuse a compatible downloaded instruction/chat GGUF and an extracted
+llama.cpp runtime from your own CML installation. No cloud API key is needed.
+This adds a terminal launcher, not CML's integrated download/runtime manager.
+
+1. Obtain a trusted llama.cpp release for your operating system/hardware:
+   https://github.com/ggml-org/llama.cpp/releases
+   Keep the extracted runtime dependencies beside llama-server.exe.
+   Download a compatible text instruction/chat GGUF, or use your existing one.
+   This application does not download executables or model weights for you.
+2. Start from the project folder, replacing both example paths:
+   .\.venv\Scripts\python.exe scripts/start_local_ai.py --server "C:/AI/llama-server.exe" --model "C:/AI/model.gguf"
+   The launcher uses CPU by default and binds only to 127.0.0.1:8084.
+   Keep the terminal open; Ctrl+C stops it. Wait for model loading to finish.
+   Optional: --threads 8 --context-size 8192 --gpu-layers 20 --port 8084
+   GPU layers require a matching runtime and enough VRAM. Larger contexts use
+   more memory; long resume/job inputs may need more than the default 8192.
+3. In My workspace & AI choose Local AI - downloaded GGUF (llama.cpp).
+   Click Detect local AI and Use campus-local, or List available models.
+   Base URL: http://127.0.0.1:8084/v1 ; model: campus-local ; key: blank.
+   Click Test my model connection and save. A listed model alone is not proof
+   that JSON generation works. Actual tailoring still validates all indices.
+4. For an already running CML server, enter its loopback /v1 URL and list its
+   model alias instead. Do not launch a second server on the same port.
+   Custom ports work through the URL field, but detection probes only 8084,
+   Ollama 11434 and LM Studio 1234. Stop other users of a model before shutting
+   down a shared runtime. Changing models invalidates the connection check.
+
+The downloaded-model inference path stays local and uses no cloud fallback.
+Live job discovery still uses internet. Cloud presets remain optional.
+Local requests use bounded JSON output and disable thinking where supported.
+No private CML libraries, keys, configuration or databases are imported.
+Reference: https://github.com/csshlok/CML/blob/main/scripts/llm/start-llama-server.ps1
+
 Ollama:
 - Install from https://ollama.com/download and start Ollama.
 - If its server is not running: ollama serve

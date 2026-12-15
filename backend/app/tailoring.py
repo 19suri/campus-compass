@@ -86,6 +86,10 @@ def ask_personal_ai(prefs, messages):
                     "response_format": {"type": "json_object"}}
             if kind == "openai":
                 body["store"] = False
+            elif kind == "local":
+                # Small local instruction models should spend their context on JSON.
+                body.update(temperature=0, max_tokens=2048,
+                            chat_template_kwargs={"enable_thinking": False})
             path = "/chat/completions"
         response = httpx.post(prefs.ai_base_url.rstrip("/") + path,
                               json=body, headers=headers, timeout=90, follow_redirects=False)
