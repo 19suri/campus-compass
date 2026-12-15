@@ -127,3 +127,21 @@ CHANGES MADE
   larger reading size applied and saved. Actual device scan found two runtimes
   and no GGUF chat models in its bounded search. Real inference remains untested
   until a compatible model is downloaded. No private app data was inspected.
+
+2026-12-15 - Real local inference and user-authorized resume verification
+- Downloaded the official Qwen2.5 1.5B Instruct Q4_K_M single-file GGUF to the
+  local Desktop model folder and verified its publisher size and SHA-256.
+  Reused the existing CML llama.cpp runtime on CPU with loopback-only access.
+- A real full-input request exposed an unbounded index-counting response from
+  the small model. Added explicit index/fact pairs to prompts and a per-catalog
+  bounded JSON schema for local inference. Existing server-side duplicate,
+  range, source-fact and context-hash checks remain authoritative.
+- Verified the real JSON connection, resume preview and a simulated demo run
+  using the user-authorized PDF in a separate ignored test database. Source
+  facts and contact/academic fields were preserved; the master was unchanged.
+  No company submission or external-model request was made.
+- The small model retained all catalog content in this example. Integration
+  and validation passed, but relevance filtering needs human review. Warm-cache
+  timings do not guarantee performance for future resumes or larger models.
+- Validation: 100 backend tests and npm run build passed. Private PDF content,
+  test inputs, outputs, databases and model weights remain outside commits.

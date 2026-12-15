@@ -95,6 +95,16 @@ def test_gguf_server_verifies_then_tailors_existing_facts(client, monkeypatch):
         assert body["model"] == "campus-local"
         assert body["chat_template_kwargs"] == {"enable_thinking": False}
         assert body["max_tokens"] == 2048
+        if len(body["messages"]) > 1:
+            schema = body["response_format"]["schema"]
+            assert schema["additionalProperties"] is False
+            assert schema["properties"]["skills"]["items"]["enum"] == [0, 1, 2]
+            assert schema["properties"]["skills"]["maxItems"] == 3
+            assert schema["properties"]["skills"]["minItems"] == 1
+            assert schema["properties"]["certifications"]["maxItems"] == 0
+            import json
+            catalog = json.loads(body["messages"][-1]["content"])["catalog"]
+            assert catalog["skills"][0] == {"index": 0, "fact": "React"}
         answer = ('{"ok":true}' if len(body["messages"]) == 1 else
                   '{"skills":[0],"projects":[0],"experience":[0],"certifications":[]}')
         return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]},
