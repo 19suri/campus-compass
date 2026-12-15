@@ -105,3 +105,25 @@ CHANGES MADE
   passed. One existing Starlette/httpx deprecation warning remains.
 - Actual GGUF inference is pending a user-supplied model and runtime path.
   No private environment, resume, avatar or application data was inspected.
+
+2026-12-15 - Desktop model discovery, guided downloads and readable settings
+- Added bounded Desktop/Downloads/model-cache scanning with Desktop/AI Models
+  prioritised. Reads GGUF metadata only, excludes embeddings, split shards,
+  unsupported files and links; reports incomplete scans explicitly.
+- Added official single-file Qwen2.5 1.5B/3B Instruct Q4_K_M download links and
+  runtime download/setup guidance when required. Downloads remain user-driven.
+- Users can review detected paths and start/stop their own selected llama.cpp
+  server directly in setup. CPU default, loopback binding, changed-file checks,
+  server status, normal-shutdown cleanup and no stopping unrelated processes.
+  Starting selects the local connection, clears readiness and pauses automation.
+- Rebuilt workspace settings into model discovery, verification, appearance,
+  profile and automation sections. Improved contrast, labels, type, spacing,
+  keyboard focus and small-screen layout; advanced connection details collapse.
+- Added browser-persisted appearance: light/paper/high contrast, three reading
+  sizes, comfortable/compact spacing, three accent colours and restore defaults.
+- Updated the optional guide and LOCAL_SETUP.txt. No schema migration needed.
+- Verification: 100 backend tests passed and frontend production build passed.
+  Reviewed setup and appearance in Chrome using an isolated empty preview DB;
+  larger reading size applied and saved. Actual device scan found two runtimes
+  and no GGUF chat models in its bounded search. Real inference remains untested
+  until a compatible model is downloaded. No private app data was inspected.

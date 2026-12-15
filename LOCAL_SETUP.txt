@@ -87,6 +87,37 @@ You may reuse a compatible downloaded instruction/chat GGUF and an extracted
 llama.cpp runtime from your own CML installation. No cloud API key is needed.
 This adds a terminal launcher, not CML's integrated download/runtime manager.
 
+IN-APP DESKTOP MODEL SETUP AND APPEARANCE (2026-12-15)
+- The setup screen automatically checks Desktop, Downloads and common local
+  model folders. Desktop/AI Models is prioritised. Click Scan again after a
+  download. The scan skips links and dependency folders, reads only bounded
+  GGUF metadata, and reports when its 9-level/40,000-entry/8-second limit is hit.
+- No model found: use the publisher links on the screen. Save a single-file
+  Qwen2.5 Instruct Q4_K_M GGUF in Desktop/AI Models. A download is not initiated
+  by the application. Hardware memory and JSON generation still need testing.
+- If no runtime is found, follow Get llama.cpp and extract the complete
+  trusted runtime into Desktop/AI Models/runtime. No binaries are bundled.
+- Select your model and runtime paths, review them, then Start selected model.
+  The app starts llama-server on CPU at 127.0.0.1:8084. It never starts a runtime
+  merely because a scan found it. It never stops a server owned by another app.
+- Wait for Model server is running, then Test my model connection and save.
+  Candidate means supported architecture and a chat template, not guaranteed
+  inference readiness or download integrity. Invalid/truncated metadata,
+  embedding models and split GGUF shards are excluded from candidate selection.
+- Use Stop model before switching files. App-started servers stop when the
+  backend shuts down normally. Backend restarts require a new connection test.
+- Existing Ollama/LM Studio/llama.cpp servers remain supported. Use detected
+  models or enter a custom loopback address. Cloud keys are under advanced
+  connection settings and remain entirely user-owned.
+- Appearance & readability offers clean white, warm paper and high contrast,
+  100/112/125 percent reading size, comfortable/compact spacing and forest,
+  blue/plum accents. Changes apply immediately and persist in browser local
+  storage, independently of model testing or profile saves. Restore defaults
+  resets appearance. Private data and database schemas are unchanged.
+- Setup API (available before AI verification): GET /api/workspace/device-ai/scan,
+  GET /api/workspace/device-ai/status, POST /api/workspace/device-ai/start with
+  model_id/runtime_id from a fresh scan, POST /api/workspace/device-ai/stop.
+
 1. Obtain a trusted llama.cpp release for your operating system/hardware:
    https://github.com/ggml-org/llama.cpp/releases
    Keep the extracted runtime dependencies beside llama-server.exe.

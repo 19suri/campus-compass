@@ -48,6 +48,8 @@ async def lifespan(_: FastAPI):
         stop.set()
         if worker:
             worker.join(timeout=1)
+        from app.local_ai import stop_local
+        stop_local()
 
 
 from app.workspace import require_ai_ready
@@ -82,6 +84,8 @@ app.include_router(workspace_router)
 app.include_router(tailoring_router)
 app.include_router(tracking_router)
 app.include_router(agent_router)
+from app.local_ai import router as device_ai_router
+app.include_router(device_ai_router)
 
 
 @app.get("/api/health")
