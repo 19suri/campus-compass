@@ -58,7 +58,7 @@ app = FastAPI(
     dependencies=[Depends(require_ai_ready)],
     title="Campus Compass API",
     description="Single-user local development API for the student job assistant.",
-    version="0.1.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 app.add_middleware(

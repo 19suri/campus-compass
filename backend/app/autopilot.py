@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Job, MasterResume, Submission
+from app.models import Application, Job, MasterResume, Submission
 from app.settings import settings
 from app.student_rules import fits_stage, student_fit
 from app.workspace import preferences, priority_rank, company_type, connector_config
@@ -118,6 +118,8 @@ def match_job(job: Job, resume: ResumeInput) -> dict:
         reasons.append("Work mode differs")
     if expired:
         reasons.append("Deadline passed")
+    if job.state == "closed":
+        reasons.append("Listing is closed")
     if not student_match:
         reasons.append("Outside your B.Tech study-stage rules")
     if score < resume.minimum_score:
@@ -169,11 +171,14 @@ def process_applications(data: RunInput, db: Session):
         if not jobs:
             raise HTTPException(404, "Job not found")
     jobs.sort(key=lambda job: (priority_rank(job, prefs), -match_job(job, resume)["score"]))
+    previously_applied = set(db.scalars(select(Application.job_id).where(Application.status != "saved")).all())
     created = 0
     outcomes = {"prepared": 0, "submitted": 0, "simulated": 0, "needs_review": 0, "tailoring_failed": 0}
     for job in jobs:
         if created >= prefs.batch_limit:
             break
+        if job.id in previously_applied:
+            continue
         match = match_job(job, resume)
         if data.job_id == job.id and not match["eligible"]:
             raise HTTPException(422, "This job does not meet your saved application rules: " + "; ".join(match["reasons"]))
@@ -236,14 +241,17 @@ def submit_prepared(row, db):
     outgoing["tailored_text"] = resume_text(row.payload["resume"])
     outgoing["tailored_latex"] = resume_latex(row.payload["resume"])
     outgoing["latex_compiler"] = "xelatex"
+    headers = {"Idempotency-Key": f"application-{row.id}"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     try:
         response = httpx.post(url, json=outgoing,
-                              headers={"Authorization": f"Bearer {token}", "Idempotency-Key": f"application-{row.id}"}, timeout=30)
+                              headers=headers, timeout=30)
         response.raise_for_status()
         receipt = response.json()
-        if not isinstance(receipt, dict) or receipt.get("submitted") is not True or not isinstance(receipt.get("reference"), str) or not receipt["reference"]:
+        if not isinstance(receipt, dict) or receipt.get("submitted") is not True or not isinstance(receipt.get("reference"), str) or not receipt["reference"].strip():
             raise ValueError("Missing confirmed receipt")
-        reference = receipt["reference"][:300]
+        reference = receipt["reference"].strip()[:300]
         row.status, row.message = "submitted", f"Confirmed: {reference}"
         row.payload = {**row.payload, "reference": reference, "receipt_source": "connector",
                        "tracking": {"status": "under_review", "notes": "Submission confirmed by connector.",

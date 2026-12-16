@@ -1,5 +1,7 @@
 # Campus Compass
 
+**Version 1.1.0** - [Release notes](RELEASE_NOTES.md) · [Download this version](https://github.com/19suri/campus-compass/archive/refs/tags/v1.1.0.zip)
+
 A personal career workspace for B.Tech students and freshers: keep a master resume, discover student-friendly jobs, prepare resumes from your existing facts, and track applications. Run it on your own computer with your own local AI model or API account.
 
 **React + TypeScript frontend · Python + FastAPI backend · SQLite storage · MIT license**
@@ -224,7 +226,7 @@ Contact/academic fields and the original summary remain intact. The master stays
 
 Background processing is off unless explicitly enabled. When enabled, it checks matching jobs hourly while the backend runs and respects a batch limit. Prepare mode creates drafts; Live requires an employer-capable connector. Demo uses fictional fixtures. A failed model never silently submits the full master or switches providers. Uncertain attempts are not blindly retried.
 
-A live connector receives the filtered resume/text/LaTeX and must return actual confirmation such as `{"submitted":true,"reference":"actual-receipt"}`. Discovery access does not grant permission or credentials to apply. An authenticated status adapter or the user supplies employer outcomes.
+A live connector receives the filtered resume/text/LaTeX and must return actual confirmation such as `{"submitted":true,"reference":"actual-receipt"}` with a nonblank reference. Authorization is sent only when a connector token is configured. Jobs already tracked as applied or with a later manual status are skipped by autopilot and the agent task queue. Discovery access does not grant permission or credentials to apply. An authenticated status adapter or the user supplies employer outcomes.
 
 ## Storage, privacy and configuration
 
@@ -275,7 +277,9 @@ Review release/change notes and refresh dependencies using the platform's Python
 
 ## Validation and limitations
 
-As of 15 December 2026, the recorded local check passed **100 backend tests** and the frontend production build. A real Qwen2.5 1.5B local JSON check, resume preview and simulated application were also exercised. The small model retained all facts in that example: format/provenance checks passed, but relevance filtering was weak. No real employer submission was part of that verification.
+Version 1.1.0 was checked locally on **17 December 2026**: **119 backend tests passed** and the frontend production build passed. With an isolated synthetic resume/database, the downloaded Qwen2.5 1.5B Instruct Q4_K_M model passed an actual connection test, demo simulation and draft preparation. A real loopback HTTP receiver verified filtered submission payloads, receipt handling and duplicate prevention; authenticated and token-free requests are covered by regression tests. The background worker's prepare flow and batch limit are tested with a controlled model response. No real employer submission was made during release verification.
+
+These checks establish workflow behavior, not resume relevance or universal employer compatibility. An earlier small-model example retained all supplied facts despite valid formatting/provenance. Review selections, verify employer eligibility and supply a working company connector for live applications. Claude Code execution and unattended background processing against a real employer were not exercised in this release check.
 
 To run deterministic checks yourself:
 
@@ -284,7 +288,7 @@ To run deterministic checks yourself:
 npm run build
 ```
 
-On macOS/Linux substitute `.venv/bin/python`. Tests isolate databases and mock models/sources/connectors; they do not download weights, call paid models or submit applications. Build success does not replace a real model check or browser/accessibility testing. New runtime versions and source-site changes can affect integration behavior.
+On macOS/Linux substitute `.venv/bin/python`. Tests isolate databases and use controlled model/source/connector responses, including a temporary loopback HTTP receiver; they do not download weights, call paid models or submit employer applications. The separate real-model integration check requires downloaded weights and a runtime. Build success does not replace a real model check or browser/accessibility testing. New runtime versions and source-site changes can affect integration behavior.
 
 Current boundaries include bounded filesystem search, model-dependent relevance, incomplete eligibility detection, no built-in resume-PDF import/compilation, no universal employer form filler, no shared-user authentication, and no closed-browser/email/mobile alerts. Optional PostgreSQL/pgvector tooling does not add semantic matching automatically.
 

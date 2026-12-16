@@ -135,7 +135,7 @@ def sync_statuses(db: Session = Depends(get_db)):
     try:
         response = httpx.post(settings.submission_status_url,
             json={"applications": [{"submission_id": row.id, "reference": row.payload["reference"]} for row in rows]},
-            headers={"Authorization": f"Bearer {token}"}, timeout=30)
+            headers={"Authorization": f"Bearer {token}"} if token else {}, timeout=30)
         response.raise_for_status()
         updates = response.json()["updates"]
         by_id = {row.id: row for row in rows}

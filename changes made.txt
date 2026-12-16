@@ -200,3 +200,22 @@ CHANGES MADE
   resume previews/unsent drafts with existing facts. No company submission was
   made. Private resume inputs, employer payloads and generated configs are not
   committed. Existing JSON preferences require no relational migration.
+
+2026-12-17 - Version 1.1.0 autopilot verification and release
+- Prevented autopilot and personal-agent tasks from reprocessing jobs already
+  tracked as applied or with later manual application statuses.
+- Fixed invalid empty Bearer headers for token-free submission/status connectors.
+  Confirmed receipts now require nonblank references and normalize whitespace.
+  Closed-listing rejection messages now explain the actual eligibility failure.
+- Added 10 regression cases, including actual loopback HTTP serialization with
+  and without authentication, uncertain receipts, duplicate prevention and the
+  background worker's prepare/batch-limit behavior.
+- Validation: 119 backend tests passed and npm run build passed. Actual local
+  Qwen2.5 1.5B inference passed connection, demo (~9.6s) and prepare (~8.8s) checks
+  using isolated synthetic data. A local HTTP receiver verified filtered exports,
+  confirmation/uncertainty states, zero retry sends and an unchanged master.
+  No real employer applications were sent. Live employer/Claude host behavior
+  remains dependent on external integrations and was not claimed as verified.
+- Set frontend, API and both plugin manifests to 1.1.0; added public release notes
+  and updated README validation/install guidance. Private test databases, logs,
+  credentials and generated packages remain ignored. No schema changes needed.
