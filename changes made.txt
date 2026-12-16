@@ -180,3 +180,23 @@ CHANGES MADE
 - Verified Markdown fences/anchors, repository links, command/script references
   and absence of personal paths/content. Documentation-only change; the existing
   recorded 100-test/build result is dated and not represented as a new run.
+
+2026-12-17 - Personal Codex/Claude Code integration and local MCP verification
+- Added an optional stdio MCP bridge with 18 tools for explicit agent linking,
+  career goals, resume facts, matching, grounded previews/drafts and actual
+  receipt/outcome tracking. Calls are restricted to the loopback personal API.
+- External-agent readiness now uses an explicit expiring local handshake;
+  it no longer requires a separate local AI/API key. Selecting a mode or saving
+  an ai_ready flag cannot unlock it. Built-in application automation stays off.
+  A handshake is a connection signal, not provider identity/inference proof.
+- Added Codex and Claude Code plugin manifests, workflow skill, local package
+  builder and public AGENT_INTEGRATIONS.md. Machine-specific generated configs
+  stay ignored. Installed the generated Codex plugin locally; a fresh host
+  session is needed to load it. Claude Code live execution was not tested.
+- Added personal-agent setup/status and career goals to the UI; documented
+  host privacy, local/ChatGPT-web boundaries and active-session limitations.
+- Validation: 109 backend tests passed, frontend build passed, skill validation
+  passed. Actual stdio MCP initialized 18 tools and validated user-authorized
+  resume previews/unsent drafts with existing facts. No company submission was
+  made. Private resume inputs, employer payloads and generated configs are not
+  committed. Existing JSON preferences require no relational migration.

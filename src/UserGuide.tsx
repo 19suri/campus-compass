@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, X } from "lucide-react";
 
 const steps = [
   { title: "Run Campus Compass on your device", label: "Local setup", target: "settings", action: "Configure my AI connection",
-    intro: "Keep the backend and frontend terminals running while you use your private local workspace. This guide is optional; a verified AI connection is required.",
+    intro: "Keep the backend and frontend running. Connect your personal Codex/Claude Code agent or test a model connection to open your workspace. This guide is optional.",
     points: ["Keep the frontend and backend running. See LOCAL_SETUP.txt for installation commands, then open http://127.0.0.1:5173.", "Setup scans Desktop, Downloads and common model folders. If no GGUF chat model is found, follow a model download link, save it in Desktop/AI Models and scan again. Extract a trusted llama.cpp runner there too, then choose your files and Start selected model. Running Ollama and LM Studio servers are also detected.", "Click Test my model connection. A real JSON response unlocks the workspace. Recheck after changing models or restarting the backend. Skip guide closes these instructions without bypassing setup."] },
   { title: "Make this workspace yours", label: "Your workspace", target: "settings", action: "Open workspace settings",
     intro: "This is your personal local copy. Choose the opportunities and tools that fit your next step.",
@@ -12,7 +12,7 @@ const steps = [
     intro: "Save everything you might want to highlight once. Job-specific resumes use a selection of those facts.",
     points: ["Add skills, projects, coursework, internships, education and achievements. Full-time experience is optional.", "Choose third year, final semester or graduated fresher so student screening follows your stage.", "Save preferred roles, locations and your minimum match score. Save changes before switching sections."] },
   { title: "Choose a model. Change it whenever you need.", label: "Your model", target: "settings", action: "Open model settings",
-    intro: "Use a downloaded GGUF, Ollama, LM Studio, or your own cloud API. The workspace opens after a successful connection test.",
+    intro: "Use your personal Codex/Claude Code session through the local plugin, or test a downloaded GGUF, Ollama, LM Studio or cloud API. The agent supplies its own intelligence and preserves validated facts.",
     points: ["For a downloaded GGUF, stop the model started by this app before starting a different one. Only detected chat-model candidates are offered; embeddings are excluded. A candidate still needs a successful test.", "To switch, open My workspace & AI, select your model or change the model name and server address, test it, then save. Cloud APIs require your own key under advanced connection settings.", "Testing pauses automatic processing. Re-enable it and save when ready. Existing application snapshots keep their prepared facts; regenerate an unsent draft to use the new model."] },
   { title: "Discover openings that fit your stage", label: "Discover jobs", target: "discover", action: "Open Discover jobs",
     intro: "Search monitored sources and use opportunity, employer, location and workplace filters.",

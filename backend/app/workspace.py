@@ -27,7 +27,8 @@ def connection_fingerprint(prefs):
 
 
 def ai_ready(prefs):
-    return (prefs.ai_provider == "compatible" and bool(prefs.ai_model.strip())
+    return ((prefs.ai_provider == "compatible" and bool(prefs.ai_model.strip())
+             or prefs.ai_provider == "external_agent" and ai_verification.get("kind") == "external_agent")
             and ai_verification.get("fingerprint") == connection_fingerprint(prefs)
             and time.monotonic() < ai_verification.get("expires", 0))
 
@@ -37,7 +38,7 @@ def require_ai_ready(request: Request, db: Session = Depends(get_db)):
             or request.url.path == "/api/health" or request.method == "OPTIONS"):
         return
     if not ai_ready(preferences(db)):
-        raise HTTPException(428, "Connect and successfully test your local AI model or personal API key in workspace setup before using the application.")
+        raise HTTPException(428, "Test your model connection or connect your personal agent from Codex/Claude Code before using the application.")
 
 
 
@@ -68,6 +69,7 @@ class Preferences(BaseModel):
     automatic_mode: Literal["prepare", "live"] = "prepare"
     batch_limit: int = Field(default=5, ge=1, le=20)
     connector_url: str = Field(default="", max_length=1000)
+    career_goals: str = Field(default="", max_length=2000)
 
     @field_validator("ai_base_url", "connector_url")
     @classmethod
@@ -136,7 +138,8 @@ def read_workspace(db: Session = Depends(get_db)):
     prefs = preferences(db)
     return {**prefs.model_dump(), "ai_key_present": bool(personal_ai_key(prefs.ai_base_url)), "ai_ready": ai_ready(prefs),
             "connector_configured": bool(connector_config(db)[0]),
-            "status_sync_configured": bool(settings.submission_status_url), "mode": "personal-local"}
+            "status_sync_configured": bool(settings.submission_status_url), "mode": "personal-local",
+            "agent_client": ai_verification.get("client") if ai_ready(prefs) and prefs.ai_provider == "external_agent" else None}
 
 
 @router.put("")
@@ -167,6 +170,27 @@ def save_workspace(data: Preferences, db: Session = Depends(get_db)):
 
 class GuideProgress(BaseModel):
     status: Literal["skipped", "completed"]
+
+
+class AgentConnection(BaseModel):
+    client: Literal["codex", "claude-code", "other"]
+
+
+@router.post("/agent-connect")
+def connect_agent(data: AgentConnection, db: Session = Depends(get_db)):
+    """Explicit local client handshake, not provider authentication or inference verification."""
+    prefs = preferences(db).model_copy(update={"ai_provider": "external_agent", "automatic_enabled": False})
+    save_workspace(prefs, db)
+    ai_verification.update(kind="external_agent", client=data.client,
+                           fingerprint=connection_fingerprint(prefs), expires=time.monotonic() + 3600)
+    return {"connected": True, "client": data.client, "ai_ready": True, "expires_in_seconds": 3600,
+            "message": "Your agent supplies intelligence in its own session. This handshake does not verify its provider/model identity. No company submission occurred."}
+
+
+@router.post("/agent-disconnect")
+def disconnect_agent():
+    ai_verification.clear()
+    return {"connected": False}
 
 
 @router.patch("/guide")
@@ -219,7 +243,7 @@ def test_ai(db: Session = Depends(get_db)):
     db.expire_all()
     if fingerprint != connection_fingerprint(preferences(db)):
         raise HTTPException(409, "AI settings changed during the test. Test the current connection again.")
-    ai_verification.update(fingerprint=fingerprint, expires=time.monotonic() + 3600)
+    ai_verification.update(kind="compatible", fingerprint=fingerprint, expires=time.monotonic() + 3600)
     return {"ok": True, "model": prefs.ai_model, "ai_ready": True}
 
 

@@ -1,0 +1,3 @@
+# Optional MCP bridge; v1 maintenance line is intentionally pinned.
+mcp>=1.28,<2
+httpx>=0.28,<1

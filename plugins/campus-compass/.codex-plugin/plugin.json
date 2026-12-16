@@ -1,0 +1,8 @@
+{
+  "name": "campus-compass",
+  "version": "0.1.0",
+  "description": "Personal career workspace: grounded resumes, matching internships and evidence-based application tracking.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "requires_local_executor": true
+}

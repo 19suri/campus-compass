@@ -4,7 +4,7 @@ A personal career workspace for B.Tech students and freshers: keep a master resu
 
 **React + TypeScript frontend · Python + FastAPI backend · SQLite storage · MIT license**
 
-This is a source installation with local web servers, not a one-click desktop installer. A successful AI connection test is required before the main workspace opens. No model weights, developer API key or private resume data are included.
+This is a source installation with local web servers, not a one-click desktop installer. Connect your personal Codex/Claude Code agent or successfully test a model before the main workspace opens. No model weights, developer API key or private resume data are included.
 
 [Install](#install) · [Set up local ai](#set-up-local-ai) · [First use](#first-use) · [How it works](#how-it-works) · [Troubleshooting](#troubleshooting)
 
@@ -97,7 +97,7 @@ The browser URL is the same. Install a model runtime built for your operating sy
 
 ## Set up local AI
 
-Choose one of the following paths. Local inference needs no cloud API key, and the app does not automatically switch to a cloud provider if a local model fails.
+Choose one of the following paths. Local inference needs no cloud API key, and the app does not automatically switch to a cloud provider if a local model fails. You can alternatively [connect your personal coding agent](AGENT_INTEGRATIONS.md).
 
 ### Option A: use a downloaded GGUF model
 
@@ -152,7 +152,24 @@ Only supported loopback endpoints and the official OpenAI/Claude API hosts are a
 
 The test sends a small JSON-confirmation prompt, not a resume or application. It saves the selected connection and pauses automatic processing. Verification lives in server memory for one hour and resets after backend restart, connection/key changes or a failed retest. Setup and health routes remain accessible when the main API is gated.
 
-Skipping the optional guide does not skip AI verification. Rules-only and external-agent modes do not provide a model-free startup bypass. Passing the check proves a small generation worked at that moment; larger requests can still fail or select irrelevant facts.
+Skipping the optional guide does not skip AI verification. Rules-only mode does not bypass setup. External-agent mode becomes ready after the host explicitly calls connect_workspace; this verifies a local connection, not the host model’s identity or inference quality. Passing the check proves a small generation worked at that moment; larger requests can still fail or select irrelevant facts.
+
+## Use your personal Codex or Claude Code
+
+Install the optional MCP dependencies, build the local plugin and load it in
+your AI host. In agent mode the host's own model selects existing facts; no
+separate downloaded model or provider key is required by Campus Compass.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
+.\.venv\Scripts\python.exe scripts/build_agent_plugin.py
+```
+
+Follow [AGENT_INTEGRATIONS.md](AGENT_INTEGRATIONS.md) for Codex marketplace/MCP
+registration, Claude Code plugin loading, personalization, tool workflows and
+privacy boundaries. Your agent must explicitly connect before use. This is a
+local desktop/CLI integration; ordinary ChatGPT web cannot reach your loopback
+server. It does not create a public web plugin or unattended applying service.
 
 ## First use
 
@@ -223,7 +240,7 @@ A live connector receives the filtered resume/text/LaTeX and must return actual 
 
 Text exports and LaTeX/Overleaf ZIPs are available from the resume workflows. ZIPs include `main.tex` and instructions; upload manually to Overleaf, choose XeLaTeX, compile and review. The app does not compile a PDF locally or upload it automatically. Uploading a resume shares it with that service.
 
-The local REST/OpenAPI interface is documented at **http://127.0.0.1:8000/docs**, with schema at `/openapi.json`. It includes tailoring context/preview, preparation, agent tasks and actual receipt/outcome recording. [examples/personal_agent.py](examples/personal_agent.py) is a reference client; inspect its options before use. The startup AI gate still applies. A bundled MCP server is not provided.
+The local REST/OpenAPI interface is documented at **http://127.0.0.1:8000/docs**, with schema at `/openapi.json`. It includes tailoring context/preview, preparation, agent tasks and actual receipt/outcome recording. [examples/personal_agent.py](examples/personal_agent.py) is a reference client; inspect its options before use. The startup AI gate still applies. A bundled stdio MCP server and Codex/Claude Code plugin are available; see [personal AI integration](AGENT_INTEGRATIONS.md).
 
 ## Stop, restart and update
 

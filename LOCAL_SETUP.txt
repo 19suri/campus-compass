@@ -77,6 +77,15 @@ OVERLEAF AND AUTOMATIC JOB-SPECIFIC RESUMES
   Compiler: https://www.overleaf.com/learn/latex/XeLaTeX
 
 SUPPORTED AI CONNECTIONS (updated 2026-12-10)
+Personal-agent update (17 December 2026): Codex and Claude Code can now connect
+through the bundled stdio MCP integration without a separate local model/key.
+See AGENT_INTEGRATIONS.md. Install requirements-agent.txt and run
+scripts/build_agent_plugin.py using the virtual environment. A host must call
+connect_workspace; selecting external-agent mode alone does not unlock setup.
+This local connection expires after one hour/restart and pauses built-in
+application processing. It does not verify provider identity or create an
+unattended scheduler. The host supplies AI and sees tool-returned resume data.
+
 Select Ollama, LM Studio, OpenAI API or Claude API in My workspace & AI.
 Only local loopback /v1 servers and the official OpenAI/Claude /v1 HTTPS
 endpoints are accepted. There is no keyword-only startup bypass.

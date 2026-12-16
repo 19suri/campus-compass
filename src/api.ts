@@ -80,6 +80,7 @@ export interface Workspace {
   ai_provider: "rules" | "compatible" | "external_agent"; ai_base_url: string; ai_model: string;
   automatic_enabled: boolean; automatic_mode: "prepare" | "live"; batch_limit: number; connector_url: string;
   ai_ready: boolean; ai_key_present: boolean; connector_configured: boolean; status_sync_configured: boolean;
+  career_goals: string; agent_client?: string | null;
 }
 
 export interface ApplicationItem {

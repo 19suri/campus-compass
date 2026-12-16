@@ -1,0 +1,6 @@
+{
+  "name": "campus-compass",
+  "version": "0.1.0",
+  "description": "Use your own Claude Code session with your local career workspace and validated resume facts.",
+  "author": {"name": "Campus Compass contributors"}
+}
