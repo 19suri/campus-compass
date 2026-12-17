@@ -142,7 +142,7 @@ def sync_feeds(db: Session):
                 # These endpoints return a recent window, not a complete company directory.
                 # Missing listings leave discovery without deleting tracked history.
                 for external_id, job in existing.items():
-                    if external_id not in seen:
+                    if external_id not in seen and source != "Y Combinator" and not job.source_evidence.get("user_imported"):
                         job.state = "closed"
                 state.data = {"last_attempt": now.timestamp(), "last_success": now.isoformat(),
                               "count": len(seen), "error": None}
@@ -172,7 +172,12 @@ def feed_status(db: Session = Depends(get_db)):
                          **(db.get(JobFeedState, source).data if db.get(JobFeedState, source) else {})}
                         for source, url in SOURCES.items() if settings.career_sources_enabled or source not in CAREER_SOURCES],
             "refresh_interval_hours": 6, "background_refresh": settings.background_refresh_enabled and settings.live_jobs_enabled,
-            "browser_poll_seconds": 60}
+            "browser_poll_seconds": 60,
+            "manual_sources": [
+                {"name": "LinkedIn", "url": "https://www.linkedin.com/jobs/", "note": "Search on LinkedIn and import listing details; automatic scraping is not connected."},
+                {"name": "Indeed", "url": "https://www.indeed.com/", "note": "Search on Indeed and import listing details; automatic scraping is not connected."},
+                {"name": "Other platforms", "url": "https://www.wellfound.com/jobs", "note": "Import a job from any public HTTPS listing using its actual details."}
+            ]}
 
 
 @router.post("/refresh")

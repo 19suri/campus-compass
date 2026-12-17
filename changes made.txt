@@ -236,3 +236,6 @@ CHANGES MADE
   Ten career-source/notification tests passed. Chrome reached the Google sign-in
   flow for Internshala, so authenticated applications remain unverified. No
   application was sent. Added these dated observations to the local guide.
+
+2026-12-18 - Expanded job discovery: added bounded public Y Combinator JobPosting discovery and Remote OK JSON feed; retained Internshala and existing employer sources. Added Discover search links and validated, repeat-safe listing imports for LinkedIn, Indeed, Wellfound, Naukri and other public HTTPS job pages. Imported facts use existing student eligibility/matching/tailoring without submitting; partial YC refreshes and source refreshes preserve manually imported jobs. Documented source limits and added parser/import/cache regression coverage. Checks: relevant Python tests and npm production build (results recorded in delivery).
+Validation: all 128 backend tests passed; npm run build passed; git diff --check passed. Separate live integration checks parsed 100 Remote OK jobs and one linked YC JobPosting from a 20-link public index, without accessing workspace data or submitting applications.

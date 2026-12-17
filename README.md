@@ -13,7 +13,8 @@ This is a source installation with local web servers, not a one-click desktop in
 ## What you can do
 
 - Maintain skills, projects, experience, education and certifications in one master resume.
-- Discover jobs from Internshala, Deloitte, EY, KPMG, PwC, Remotive and Arbeitnow, subject to source availability.
+- Discover jobs from Y Combinator, Remote OK, Internshala, Deloitte, EY, KPMG, PwC, Remotive and Arbeitnow, subject to source availability.
+- Import actual listing details from LinkedIn, Indeed, Wellfound, Naukri or another public HTTPS job page in Discover. These imports use the same eligibility, matching and resume preparation flow; importing sends no application.
 - Filter opportunities for third-year students, final-semester students and graduated freshers.
 - Find downloaded GGUF chat-model candidates and start a selected local llama.cpp runtime.
 - Connect an existing Ollama/LM Studio server, or use your own OpenAI/Claude API account.
@@ -203,6 +204,8 @@ FastAPI -> Pydantic validation -> SQLAlchemy -> local SQLite
 ### Discovery and matching
 
 Public-source adapters normalize listings into SQLite. Career sources refresh hourly; Remotive/Arbeitnow use longer intervals. Downloads can fail, be rate-limited or yield no student matches; the app keeps useful cached data and displays source health.
+
+YC discovery reads the public jobs index and up to 12 linked JobPosting descriptions per refresh, prioritizing student titles. This is partial coverage; unseen cached YC listings are retained, so verify availability on the employer page. Remote OK uses its public JSON feed with source attribution and original listing links. LinkedIn and Indeed are search/import sources, not automatic scrapers. No sign-in sessions, CAPTCHA bypass, paid scraping account or platform-wide coverage is included. Use the import form for listings from other sites; copy the full requirements and select work mode/type only when explicitly stated.
 
 Screening uses detected student/early-career and technical evidence and excludes detected senior or incompatible experience/enrollment requirements. Matching scores skill overlap plus preferred-role phrases. Employer priority changes ranking, not eligibility. This is rule-based screening, not a guarantee about CGPA, branch, country, visa or every employer requirement.
 

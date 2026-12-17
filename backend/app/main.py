@@ -84,6 +84,8 @@ app.include_router(workspace_router)
 app.include_router(tailoring_router)
 app.include_router(tracking_router)
 app.include_router(agent_router)
+from app.job_import import router as job_import_router
+app.include_router(job_import_router)
 from app.local_ai import router as device_ai_router
 app.include_router(device_ai_router)
 

@@ -1,4 +1,5 @@
 import ApplicationsDashboard from "./ApplicationsDashboard";
+import JobImport from "./JobImport";
 import WorkspaceSettings, { Avatar } from "./WorkspaceSettings";
 import Notifications from "./Notifications";
 import UserGuide, { type GuideTarget } from "./UserGuide";
@@ -463,15 +464,16 @@ export default function App() {
 
             <div className="sample-notice">
               <Sparkles size={16} />
-              <span><strong>Student job watch:</strong> Internshala, Deloitte, EY, KPMG, PwC, <a href="https://remotive.com" target="_blank" rel="noreferrer">Remotive</a> and <a href="https://www.arbeitnow.com" target="_blank" rel="noreferrer">Arbeitnow</a>. Availability and source health appear below.</span>
+              <span><strong>Student job watch:</strong> Y Combinator, Remote OK, Internshala, Deloitte, EY, KPMG, PwC, <a href="https://remotive.com" target="_blank" rel="noreferrer">Remotive</a> and <a href="https://www.arbeitnow.com" target="_blank" rel="noreferrer">Arbeitnow</a>. Availability and source health appear below.</span>
               <button className="text-button" disabled={refreshingFeeds} onClick={refreshLiveJobs}>{refreshingFeeds ? "Checking..." : "Check for updates"}</button>
             </div>
-            <div className="feed-status" aria-live="polite">{feedStatus?.sources.map(source => <span key={source.name} className={source.error ? "feed-warning" : ""}><a href={source.url} target="_blank" rel="noreferrer"><strong>{source.name}</strong></a>: {source.last_success ? `Fetched ${new Date(source.last_success).toLocaleString()}` : "Not yet fetched"}{source.error ? ` — ${source.error}` : ""}</span>)}<small>Listings can close at any time. Remotive's public feed is delayed; verify availability and location restrictions on the source page. Career sources are checked hourly; Remotive and Arbeitnow every six hours. Discover updates every minute while open.</small></div>
+            <div className="feed-status" aria-live="polite">{feedStatus?.sources.map(source => <span key={source.name} className={source.error ? "feed-warning" : ""}><a href={source.url} target="_blank" rel="noreferrer"><strong>{source.name}</strong></a>: {source.last_success ? `Fetched ${new Date(source.last_success).toLocaleString()}` : "Not yet fetched"}{source.error ? ` — ${source.error}` : ""}</span>)}<small>Listings can close at any time. Remotive's public feed is delayed; verify availability and location restrictions on the source page. YC checks up to 12 public job descriptions per refresh; coverage is partial. Career sources are checked hourly; Remotive and Arbeitnow every six hours. Discover updates every minute while open.</small></div>
 
+            <JobImport onImported={() => { void refreshLiveJobs(); }} />
             <div className="student-filter-panel">
               <div><GraduationCap size={23} /><span><strong>Built for your first step</strong><small>Technical roles only. Senior and leadership positions are hidden.</small></span></div>
               <label className="form-field"><span>Study stage</span><select value={studentStage} onChange={e => setStudentStage(e.target.value)}><option value="">Use saved master resume stage</option><option value="third_year">3rd year ? internships / student roles</option><option value="final_semester">Final semester ? internships & first jobs</option><option value="fresher">Graduated fresher ? first jobs</option></select></label>
-              <label className="form-field"><span>Source / employer</span><select value={jobSource} onChange={e => setJobSource(e.target.value)}><option value="">All monitored sources</option><option value="Internshala">Internshala</option><option value="big4">Big Four companies</option>{["Deloitte", "EY", "KPMG", "PwC", "Remotive", "Arbeitnow"].map(source => <option key={source}>{source}</option>)}</select></label>
+              <label className="form-field"><span>Source / employer</span><select value={jobSource} onChange={e => setJobSource(e.target.value)}><option value="">All monitored sources</option><option value="Internshala">Internshala</option><option value="big4">Big Four companies</option>{["Y Combinator", "Remote OK", "Deloitte", "EY", "KPMG", "PwC", "Remotive", "Arbeitnow", "LinkedIn", "Indeed", "Wellfound", "Naukri", "Imported listing"].map(source => <option key={source}>{source}</option>)}</select></label>
               <label className="form-field"><span>Opportunity</span><select value={opportunity} onChange={e => setOpportunity(e.target.value)}><option value="all">All student & fresher roles</option><option value="internship">Internships & working student</option><option value="graduate">Graduate roles</option><option value="fresher">Fresher / junior roles</option></select></label>
             </div>
             <div className="search-panel">

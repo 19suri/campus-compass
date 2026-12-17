@@ -3,6 +3,7 @@
 No login, application submission, CAPTCHA handling, or private endpoints.
 """
 import re
+import json
 import xml.etree.ElementTree as ET
 from datetime import date
 from urllib.parse import urljoin, urlparse, urlunparse
@@ -11,6 +12,8 @@ import httpx
 from bs4 import BeautifulSoup
 
 CAREER_SOURCES = {
+    "Y Combinator": "https://www.ycombinator.com/jobs",
+    "Remote OK": "https://remoteok.com/api",
     "Internshala": "https://internshala.com/internships/computer-science-internship/",
     "Deloitte": "https://southasiacareers.deloitte.com/",
     "EY": "https://careers.ey.com/ey/",
@@ -144,7 +147,22 @@ def parse_pwc(body, now):
 
 def download_career_source(source, now):
     with httpx.Client(timeout=20, follow_redirects=True, headers=HEADERS) as client:
-        if source == "Internshala":
+        if source == "Remote OK":
+            response = client.get(CAREER_SOURCES[source])
+            response.raise_for_status()
+            return parse_remote_ok(response.json(), now)
+        elif source == "Y Combinator":
+            response = client.get(CAREER_SOURCES[source])
+            response.raise_for_status()
+            urls = yc_links(response.text)
+            jobs = []
+            for url in urls[:12]:
+                response = client.get(url)
+                response.raise_for_status()
+                jobs.extend(parse_yc(response.text, url, now))
+            if not jobs:
+                raise ValueError("YC job descriptions unavailable")
+        elif source == "Internshala":
             jobs = []
             for url in (CAREER_SOURCES[source], "https://internshala.com/jobs/computer-science-jobs/"):
                 response = client.get(url)
@@ -176,3 +194,69 @@ def download_career_source(source, now):
         else:
             raise ValueError("Unknown career source")
     return list({job["external_id"]: job for job in jobs}.values())
+
+
+def yc_links(html):
+    soup = BeautifulSoup(html, "html.parser")
+    links = {}
+    for anchor in soup.select("a[href]"):
+        url = urljoin("https://www.ycombinator.com", anchor["href"])
+        parts = urlparse(url)
+        if parts.scheme == "https" and parts.hostname == "www.ycombinator.com" and re.fullmatch(r"/companies/[^/]+/jobs/[^/]+", parts.path):
+            links[canonical(url)] = anchor.get_text(" ", strip=True)
+    if not links:
+        raise ValueError("YC listing layout unavailable")
+    return sorted(links, key=lambda url: not bool(re.search(r"intern|junior|graduate|new.grad|entry", links[url], re.I)))
+
+
+def parse_yc(html, url, now):
+    if not re.fullmatch(r"https://www\.ycombinator\.com/companies/[^/]+/jobs/[^/?#]+", url):
+        raise ValueError("Invalid YC job URL")
+    soup = BeautifulSoup(html, "html.parser")
+    for script in soup.find_all("script", type="application/ld+json"):
+        body = json.loads(script.get_text())
+        rows = body if isinstance(body, list) else body.get("@graph", [body])
+        for row in rows:
+            if row.get("@type") != "JobPosting":
+                continue
+            company = row.get("hiringOrganization", {}).get("name")
+            if not row.get("title") or not company or not row.get("description"):
+                continue
+            locations = row.get("jobLocation", [])
+            if isinstance(locations, dict):
+                locations = [locations]
+            location = "; ".join(", ".join(str(place.get("address", {}).get(key) or "") for key in
+                                ("addressLocality", "addressRegion", "addressCountry")).strip(", ") for place in locations)
+            # YC embeds escaped HTML inside the JSON description string.
+            description = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), row["description"])
+            job = listing("Y Combinator", url.split("/jobs/")[1], row["title"], company, description, location, url, now)
+            if row.get("jobLocationType") == "TELECOMMUTE":
+                job["work_mode"] = "Remote"
+            job["employment_type"] = {"FULL_TIME": "Full-time", "PART_TIME": "Part-time", "INTERN": "Internship"}.get(row.get("employmentType"), "Not specified")
+            if row.get("validThrough"):
+                job["deadline"] = date.fromisoformat(row["validThrough"][:10])
+            job["source_evidence"].update(published_at=row.get("datePosted"), company_type="startup",
+                                         description_scope="Public YC job description; verify availability and location eligibility.")
+            return [job]
+    raise ValueError("YC JobPosting metadata unavailable")
+
+
+def parse_remote_ok(body, now):
+    if not isinstance(body, list):
+        raise ValueError("Invalid Remote OK feed")
+    jobs = []
+    for row in body:
+        if not isinstance(row, dict) or not row.get("id") or not row.get("position") or not row.get("company"):
+            continue  # The first row is feed metadata, not a job.
+        url = row.get("url", "")
+        if urlparse(url).scheme != "https" or urlparse(url).hostname not in ("remoteok.com", "www.remoteok.com"):
+            continue
+        job = listing("Remote OK", row["id"], row["position"], row["company"], row.get("description", ""),
+                      row.get("location") or "Not specified", url, now)
+        job["work_mode"] = "Remote"
+        job["requirements"] = [tag[:160] for tag in row.get("tags", []) if isinstance(tag, str)][:50]
+        job["source_evidence"].update(published_at=row.get("date"), attribution="Remote OK")
+        jobs.append(job)
+    if not jobs:
+        raise ValueError("Remote OK returned no valid listings")
+    return jobs
