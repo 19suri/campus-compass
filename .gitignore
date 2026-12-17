@@ -25,6 +25,7 @@ Thumbs.db
 .vscode/
 
 # Personal documentation kept only in this local workspace
+# Interview notes stay local; do not force-add them to release commits.
 /interview preparation.txt
 /docs/
 /AGENTS.md

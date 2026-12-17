@@ -219,3 +219,20 @@ CHANGES MADE
 - Set frontend, API and both plugin manifests to 1.1.0; added public release notes
   and updated README validation/install guidance. Private test databases, logs,
   credentials and generated packages remain ignored. No schema changes needed.
+
+2026-12-17 - Refresh local interview preparation for version 1.1.0
+- Updated the local interview preparation guide with personal-agent/MCP design,
+  readiness and privacy boundaries, autopilot bugs and fixes, release verification,
+  measured timings, interview questions and a current demonstration outline.
+- Corrected outdated agent-readiness, MCP availability and test-count statements;
+  retained earlier dated verification results as historical observations.
+- Confirmed the interview file was already untracked and ignored. Clarified its
+  existing root .gitignore rule; the notes themselves remain outside commits.
+- Documentation checks cover current sections/date/counts, ignore-rule matching,
+  absence from the Git index and patch whitespace. No application code changed;
+  the v1.1.0 record remains 119 passing tests and a passing build/hosted CI.
+- Reran the requested Internshala check: both public indexes returned HTTP 200;
+  56 internship cards and 50 job cards parsed with same-domain application URLs.
+  Ten career-source/notification tests passed. Chrome reached the Google sign-in
+  flow for Internshala, so authenticated applications remain unverified. No
+  application was sent. Added these dated observations to the local guide.
