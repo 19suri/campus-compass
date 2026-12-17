@@ -6,6 +6,8 @@ A personal career workspace for B.Tech students and freshers: keep a master resu
 
 **React + TypeScript frontend · Python + FastAPI backend · SQLite storage · MIT license**
 
+[Local performance measurements and reproducible benchmark](PERFORMANCE.md)
+
 This is a source installation with local web servers, not a one-click desktop installer. Connect your personal Codex/Claude Code agent or successfully test a model before the main workspace opens. No model weights, developer API key or private resume data are included.
 
 [Install](#install) · [Set up local ai](#set-up-local-ai) · [First use](#first-use) · [How it works](#how-it-works) · [Troubleshooting](#troubleshooting)
