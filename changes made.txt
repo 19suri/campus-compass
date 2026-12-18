@@ -241,3 +241,6 @@ CHANGES MADE
 Validation: all 128 backend tests passed; npm run build passed; git diff --check passed. Separate live integration checks parsed 100 Remote OK jobs and one linked YC JobPosting from a 20-link public index, without accessing workspace data or submitting applications.
 
 2026-12-18 - Added a reproducible synthetic-data performance benchmark and PERFORMANCE.md with public-ready metrics and explicit measurement limits. Benchmarked 1,000 jobs using isolated in-memory SQLite, no model or external services: matching median 125.09 ms, discovery API median 125.09 ms, complete matching API median 874.71 ms, rules-only single-resume preparation median 52.40 ms (30 samples each, 5 warmups). Checks: all 128 backend tests passed in 11.98 s; npm run build passed (main JS 99.36 kB gzip); benchmark completed successfully. No private workspace data accessed.
+
+2026-12-19 - Master resume UI: Add project now inserts the new blank project at the top as Project 1; existing blocks shift down and their displayed/remove-button numbers follow the current order. Saving and exports use the displayed project order. Validation: relevant resume/autopilot backend tests and npm production build.
+Checks completed: 12 relevant backend tests passed; npm run build passed; git diff --check passed.
